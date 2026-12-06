@@ -1,0 +1,14 @@
+
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nexus-ai-backend",
+  "main": "backend/worker.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nexus-memory",
+      "database_id": "a48bb956-7839-454c-9587-927e5301d1f6"
+    }
+  ]
+}
