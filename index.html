@@ -138,7 +138,11 @@ async function sendMessage() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "Request failed.");
+      throw new Error(
+  (data.error || "Request failed.") +
+  (data.details ? " Details: " + data.details : "") +
+  (data.status ? " HTTP: " + data.status : "")
+);
     }
 
     loading.textContent = data.reply || "No response received.";
