@@ -96,20 +96,71 @@ footer {
   <footer>Prototype v0.1 · AI connection not yet configured</footer>
 </main>
 <script>
-function sendMessage() {
-  const input = document.getElementById('input');
-  const chat = document.getElementById('chat');
-  const value = input.value.trim();
-  if (!value) return;
+const WORKER_URL = "https://nexus-ai-backend.namansheelam.workers.dev/";
 
-  const msg = document.createElement('div');
-  msg.className = 'message user';
-  msg.textContent = value;
-  chat.appendChild(msg);
+async function sendMessage() {
+  const input = document.getElementById("input");
+  const chat = document.getElementById("chat");
+  const button = document.querySelector("button");
 
-  input.value = '';
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  // Display user's message
+  const userMessage = document.createElement("div");
+  userMessage.className = "message user";
+  userMessage.textContent = message;
+  chat.appendChild(userMessage);
+
+  input.value = "";
+  button.disabled = true;
+
+  // Show loading indicator
+  const loading = document.createElement("div");
+  loading.className = "message ai";
+  loading.textContent = "NEXUS AI is thinking...";
+  chat.appendChild(loading);
+
   chat.scrollTop = chat.scrollHeight;
+
+  try {
+    const response = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: message
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Request failed.");
+    }
+
+    loading.textContent = data.reply || "No response received.";
+
+  } catch (error) {
+    loading.textContent = "Connection error: " + error.message;
+    console.error("NEXUS AI error:", error);
+
+  } finally {
+    button.disabled = false;
+    chat.scrollTop = chat.scrollHeight;
+    input.focus();
+  }
 }
+
+// Allow Enter to send; Shift + Enter creates a new line
+document.getElementById("input").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+});
 </script>
 </body>
 </html>
