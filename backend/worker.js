@@ -478,7 +478,7 @@ export default {
     if (request.method === "GET") {
       return json({
         status: "online",
-        service: "NEXUS AI backend",
+        service: "NEXUS AI backend - deployement",
         database: Boolean(env.DB),
         authentication: Boolean(env.NEXUS_ACCESS_TOKEN)
       });
