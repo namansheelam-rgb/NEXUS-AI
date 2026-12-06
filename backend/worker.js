@@ -1,33 +1,465 @@
 
 const ALLOWED_ORIGIN = "https://namansheelam-rgb.github.io";
+const OWNER_ID = "nexus-owner-v1";
+const MAX_MESSAGE_LENGTH = 10000;
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Vary": "Origin"
+};
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json"
+    }
+  });
+
+function constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  if (a.length !== b.length) return false;
+
+  let result = 0;
+
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+
+  return result === 0;
+}
+
+function makeId() {
+  return crypto.randomUUID();
+}
+
+function toIso(value) {
+  if (typeof value === "number") {
+    return new Date(value).toISOString();
+  }
+
+  if (typeof value === "string" && !Number.isNaN(Date.parse(value))) {
+    return new Date(value).toISOString();
+  }
+
+  return new Date().toISOString();
+}
+
+async function authenticate(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  const supplied = header.startsWith("Bearer ")
+    ? header.slice(7)
+    : "";
+
+  return Boolean(
+    env.NEXUS_ACCESS_TOKEN &&
+    constantTimeEqual(supplied, env.NEXUS_ACCESS_TOKEN.trim())
+  );
+}
+
+async function ensureConversation(env, id, title = "New conversation") {
+  await env.DB.prepare(`
+    INSERT OR IGNORE INTO conversations
+      (id, user_id, title)
+    VALUES (?, ?, ?)
+  `).bind(id, OWNER_ID, title).run();
+
+  const result = await env.DB.prepare(`
+    SELECT id FROM conversations
+    WHERE id = ? AND user_id = ?
+  `).bind(id, OWNER_ID).first();
+
+  return Boolean(result);
+}
+
+async function handleList(env) {
+  const result = await env.DB.prepare(`
+    SELECT id, title, created_at, updated_at
+    FROM conversations
+    WHERE user_id = ?
+    ORDER BY updated_at DESC
+  `).bind(OWNER_ID).all();
+
+  return json({ conversations: result.results || [] });
+}
+
+async function handleGet(env, body) {
+  const id = body.conversationId;
+
+  if (typeof id !== "string" || !id || id.length > 100) {
+    return json({ error: "Invalid conversation ID." }, 400);
+  }
+
+  const conversation = await env.DB.prepare(`
+    SELECT id, title, created_at, updated_at
+    FROM conversations
+    WHERE id = ? AND user_id = ?
+  `).bind(id, OWNER_ID).first();
+
+  if (!conversation) {
+    return json({ error: "Conversation not found." }, 404);
+  }
+
+  const result = await env.DB.prepare(`
+    SELECT id, role, content, created_at
+    FROM messages
+    WHERE conversation_id = ?
+    ORDER BY created_at ASC
+  `).bind(id).all();
+
+  return json({
+    conversation,
+    messages: result.results || []
+  });
+}
+
+async function handleDelete(env, body) {
+  const id = body.conversationId;
+
+  if (typeof id !== "string" || !id || id.length > 100) {
+    return json({ error: "Invalid conversation ID." }, 400);
+  }
+
+  await env.DB.prepare(`
+    DELETE FROM messages
+    WHERE conversation_id = ?
+      AND conversation_id IN (
+        SELECT id FROM conversations WHERE user_id = ?
+      )
+  `).bind(id, OWNER_ID).run();
+
+  const result = await env.DB.prepare(`
+    DELETE FROM conversations
+    WHERE id = ? AND user_id = ?
+  `).bind(id, OWNER_ID).run();
+
+  return json({
+    success: true,
+    deleted: result.meta.changes > 0
+  });
+}
+
+async function handleImport(env, body) {
+  const items = body.conversations;
+
+  if (!Array.isArray(items) || items.length > 100) {
+    return json({ error: "Invalid import data." }, 400);
+  }
+
+  let imported = 0;
+
+  for (const conversation of items) {
+    if (
+      !conversation ||
+      typeof conversation.id !== "string" ||
+      conversation.id.length > 100 ||
+      !Array.isArray(conversation.messages) ||
+      conversation.messages.length > 500
+    ) {
+      return json({ error: "Invalid conversation in import." }, 400);
+    }
+
+    const createdAt = toIso(conversation.createdAt);
+    const updatedAt = toIso(conversation.updatedAt);
+    const title =
+      typeof conversation.title === "string"
+        ? conversation.title.slice(0, 200)
+        : "Imported conversation";
+
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO conversations
+        (id, user_id, title, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind(
+      conversation.id,
+      OWNER_ID,
+      title,
+      createdAt,
+      updatedAt
+    ).run();
+
+    const exists = await env.DB.prepare(`
+      SELECT id FROM conversations
+      WHERE id = ? AND user_id = ?
+    `).bind(conversation.id, OWNER_ID).first();
+
+    if (!exists) continue;
+
+    for (const message of conversation.messages) {
+      if (
+        !message ||
+        !["user", "assistant"].includes(message.role) ||
+        typeof message.text !== "string" ||
+        message.text.length > MAX_MESSAGE_LENGTH
+      ) {
+        continue;
+      }
+
+      const messageId =
+        typeof message.id === "string" && message.id.length <= 100
+          ? message.id
+          : makeId();
+
+      await env.DB.prepare(`
+        INSERT OR IGNORE INTO messages
+          (id, conversation_id, role, content, created_at)
+        VALUES (?, ?, ?, ?, ?)
+      `).bind(
+        messageId,
+        conversation.id,
+        message.role,
+        message.text,
+        toIso(message.timestamp)
+      ).run();
+    }
+
+    imported++;
+  }
+
+  return json({ success: true, imported });
+}
+
+async function handleChat(env, body) {
+  const message = body.message;
+  const conversationId = body.conversationId;
+
+  if (
+    typeof message !== "string" ||
+    !message.trim() ||
+    message.length > MAX_MESSAGE_LENGTH
+  ) {
+    return json({ error: "Invalid message." }, 400);
+  }
+
+  if (
+    typeof conversationId !== "string" ||
+    !conversationId ||
+    conversationId.length > 100
+  ) {
+    return json({ error: "Invalid conversation ID." }, 400);
+  }
+
+  const exists = await ensureConversation(env, conversationId);
+
+  if (!exists) {
+    return json({ error: "Unable to access conversation." }, 403);
+  }
+
+  const now = new Date().toISOString();
+
+  await env.DB.prepare(`
+    INSERT INTO messages
+      (id, conversation_id, role, content, created_at)
+    VALUES (?, ?, 'user', ?, ?)
+  `).bind(
+    makeId(),
+    conversationId,
+    message.trim(),
+    now
+  ).run();
+
+  const title = message.trim().slice(0, 35);
+
+  await env.DB.prepare(`
+    UPDATE conversations
+    SET
+      title = CASE
+        WHEN title = 'New conversation' THEN ?
+        ELSE title
+      END,
+      updated_at = ?
+    WHERE id = ? AND user_id = ?
+  `).bind(
+    title,
+    now,
+    conversationId,
+    OWNER_ID
+  ).run();
+
+  const history = await env.DB.prepare(`
+    SELECT role, content
+    FROM messages
+    WHERE conversation_id = ?
+    ORDER BY created_at DESC
+    LIMIT 20
+  `).bind(conversationId).all();
+
+  const memories = await env.DB.prepare(`
+    SELECT content, category
+    FROM memories
+    WHERE user_id = ?
+    ORDER BY updated_at DESC
+    LIMIT 10
+  `).bind(OWNER_ID).all();
+
+  const memoryText = (memories.results || [])
+    .map(m => `[${m.category || "general"}] ${m.content}`)
+    .join("\n");
+
+  const systemPrompt = `
+You are NEXUS, a sophisticated personal AI assistant.
+
+Address the user primarily as Sir.
+Be composed, intelligent, articulate and helpful.
+You are the user's personal assistant.
+
+Use the conversation history to maintain continuity.
+Use stored memories only when relevant.
+Do not invent memories or claim to remember information
+that is not present in the supplied context.
+
+${memoryText
+  ? "Relevant stored memories:\n" + memoryText
+  : "No stored long-term memories are available yet."}
+`;
+
+  const messages = [
+    { role: "system", content: systemPrompt },
+    ...(history.results || []).reverse().map(m => ({
+      role: m.role,
+      content: m.content
+    }))
+  ];
+
+  const groqResponse = await fetch(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${env.GROQ_API_KEY.trim()}`
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-20b",
+        messages,
+        stream: true,
+        include_reasoning: false
+      })
+    }
+  );
+
+  if (!groqResponse.ok) {
+    const result = await groqResponse.json().catch(() => ({}));
+
+    return json({
+      error: "Groq API request failed.",
+      details: result.error?.message || JSON.stringify(result),
+      status: groqResponse.status
+    }, 502);
+  }
+
+  const reader = groqResponse.body.getReader();
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      let buffer = "";
+      let receivedText = "";
+
+      async function processLine(line) {
+        const trimmed = line.trim();
+
+        if (!trimmed.startsWith("data:")) return;
+
+        const payload = trimmed.slice(5).trim();
+
+        if (!payload || payload === "[DONE]") return;
+
+        try {
+          const chunk = JSON.parse(payload);
+          const text = chunk.choices?.[0]?.delta?.content;
+
+          if (typeof text === "string" && text.length) {
+            receivedText += text;
+
+            controller.enqueue(encoder.encode(
+              `data: ${JSON.stringify({
+                event_type: "step.delta",
+                delta: { type: "text", text }
+              })}\n\n`
+            ));
+          }
+        } catch {
+          // Ignore malformed stream events.
+        }
+      }
+
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+
+          buffer += decoder.decode(
+            value || new Uint8Array(),
+            { stream: !done }
+          );
+
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            await processLine(line);
+          }
+
+          if (done) break;
+        }
+
+        if (buffer.trim()) {
+          await processLine(buffer);
+        }
+
+        if (receivedText) {
+          const finishedAt = new Date().toISOString();
+
+          await env.DB.prepare(`
+            INSERT INTO messages
+              (id, conversation_id, role, content, created_at)
+            VALUES (?, ?, 'assistant', ?, ?)
+          `).bind(
+            makeId(),
+            conversationId,
+            receivedText,
+            finishedAt
+          ).run();
+
+          await env.DB.prepare(`
+            UPDATE conversations
+            SET updated_at = ?
+            WHERE id = ? AND user_id = ?
+          `).bind(
+            finishedAt,
+            conversationId,
+            OWNER_ID
+          ).run();
+        }
+
+        controller.close();
+
+      } catch (error) {
+        console.error("Streaming or database error:", error);
+        controller.error(error);
+      }
+    }
+  });
+
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no"
+    }
+  });
+}
 
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
 
-    const corsHeaders = {
-      "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Content-Type": "application/json"
-    };
-
-    const json = (data, status = 200) =>
-      new Response(JSON.stringify(data), {
-        status,
-        headers: corsHeaders
-      });
-
-    // Allow a simple health check from a browser or Cloudflare tester
-    if (request.method === "GET") {
-      return json({
-        status: "online",
-        service: "NEXUS AI backend",
-        message: "Worker is deployed. Send a POST request to use NEXUS AI."
-      });
-    }
-
-    // Handle browser preflight requests
     if (request.method === "OPTIONS") {
       if (origin !== ALLOWED_ORIGIN) {
         return new Response(null, { status: 403 });
@@ -39,128 +471,62 @@ export default {
       });
     }
 
-    // Restrict API access to NEXUS AI
-    if (origin !== ALLOWED_ORIGIN) {
+    if (origin && origin !== ALLOWED_ORIGIN) {
       return json({ error: "Origin not allowed." }, 403);
+    }
+
+    if (request.method === "GET") {
+      return json({
+        status: "online",
+        service: "NEXUS AI backend",
+        database: Boolean(env.DB),
+        authentication: Boolean(env.NEXUS_ACCESS_TOKEN)
+      });
     }
 
     if (request.method !== "POST") {
       return json({ error: "POST method required." }, 405);
     }
 
-    // Check Cloudflare secret
+    if (!env.NEXUS_ACCESS_TOKEN) {
+      return json({ error: "Access token is not configured." }, 500);
+    }
+
+    if (!await authenticate(request, env)) {
+      return json({ error: "Unauthorized." }, 401);
+    }
+
     if (!env.GROQ_API_KEY) {
-      return json({ error: "GROQ API KEY is missing." }, 500);
+      return json({ error: "Groq API key is missing." }, 500);
+    }
+
+    if (!env.DB) {
+      return json({ error: "D1 database binding is missing." }, 500);
     }
 
     try {
       const body = await request.json();
-      const message = body.message;
 
-      // Validate user input
-      if (
-        typeof message !== "string" ||
-        !message.trim() ||
-        message.length > 10000
-      ) {
-        return json({ error: "Invalid message." }, 400);
+      switch (body.action || "chat") {
+        case "chat":
+          return await handleChat(env, body);
+
+        case "list":
+          return await handleList(env);
+
+        case "get":
+          return await handleGet(env, body);
+
+        case "delete":
+          return await handleDelete(env, body);
+
+        case "import":
+          return await handleImport(env, body);
+
+        default:
+          return json({ error: "Unknown action." }, 400);
       }
 
-      // Connect to Groq
-      const groqResponse = await fetch(
-        "https://api.groq.com/openai/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${env.GROQ_API_KEY.trim()}`
-          },
-          body: JSON.stringify({
-            model: "openai/gpt-oss-20b",
-            messages: [
-              { role: "user", content: message }
-            ],
-            stream: true,
-            include_reasoning: false
-          })
-        }
-      );
-
-      // Handle Groq errors
-      if (!groqResponse.ok) {
-        const result = await groqResponse.json().catch(() => ({}));
-
-        return json({
-          error: "Groq API request failed.",
-          details: result.error?.message || JSON.stringify(result),
-          status: groqResponse.status
-        }, groqResponse.status);
-      }
-
-      // Convert Groq stream into the format NEXUS already understands
-      const groqReader = groqResponse.body.getReader();
-      const decoder = new TextDecoder();
-      const encoder = new TextEncoder();
-
-      const transformedStream = new ReadableStream({
-        async start(controller) {
-          let buffer = "";
-
-          try {
-            while (true) {
-              const { value, done } = await groqReader.read();
-              buffer += decoder.decode(value || new Uint8Array(), {
-                stream: !done
-              });
-
-              const lines = buffer.split("\n");
-              buffer = lines.pop() || "";
-
-              for (const line of lines) {
-                const trimmed = line.trim();
-
-                if (!trimmed.startsWith("data:")) continue;
-
-                const payload = trimmed.slice(5).trim();
-
-                if (payload === "[DONE]") continue;
-
-                try {
-                  const chunk = JSON.parse(payload);
-                  const text = chunk.choices?.[0]?.delta?.content;
-
-                  if (text) {
-                    controller.enqueue(encoder.encode(
-                      `data: ${JSON.stringify({
-                        event_type: "step.delta",
-                        delta: { type: "text", text }
-                      })}\n\n`
-                    ));
-                  }
-                } catch {
-                  // Ignore incomplete or non-JSON stream events
-                }
-              }
-
-              if (done) break;
-            }
-
-            controller.close();
-          } catch (error) {
-            controller.error(error);
-          }
-        }
-      });
-
-      return new Response(transformedStream, {
-        status: 200,
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
-          "X-Accel-Buffering": "no"
-        }
-      });
     } catch (error) {
       console.error("Worker error:", error);
 
