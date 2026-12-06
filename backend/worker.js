@@ -23,7 +23,7 @@ export default {
       return json({
         status: "online",
         service: "NEXUS AI backend",
-        message: "Worker is deployed. Send a POST request to use Gemini."
+        message: "Worker is deployed. Send a POST request to use NEXUS AI."
       });
     }
 
@@ -49,8 +49,8 @@ export default {
     }
 
     // Check Cloudflare secret
-    if (!env.GEMINI_API_KEY) {
-      return json({ error: "Gemini API key is missing." }, 500);
+    if (!env.GROQ_API_KEY) {
+      return json({ error: "GROQ API KEY is missing." }, 500);
     }
 
     try {
@@ -66,47 +66,101 @@ export default {
         return json({ error: "Invalid message." }, 400);
       }
 
-      // Connect to Gemini
-      const geminiResponse = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/interactions",
+      // Connect to Groq
+      const groqResponse = await fetch(
+        "https://api.groq.com/openai/v1/chat/completions",
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "x-goog-api-key": env.GEMINI_API_KEY.trim().replace(/\s/g, "")
+            "Authorization": `Bearer ${env.GROQ_API_KEY.trim()}`
           },
           body: JSON.stringify({
-            model: "gemini-3.8-flash",
-            input: message,
-            store: false
+            model: "openai/gpt-oss-20b",
+            messages: [
+              { role: "user", content: message }
+            ],
+            stream: true,
+            include_reasoning: false
           })
         }
       );
 
-      const result = await geminiResponse.json();
+      // Handle Groq errors
+      if (!groqResponse.ok) {
+        const result = await groqResponse.json().catch(() => ({}));
 
-      // Handle Gemini errors
-if (!geminiResponse.ok) {
-  console.error("Gemini API error:", result);
+        return json({
+          error: "Groq API request failed.",
+          details: result.error?.message || JSON.stringify(result),
+          status: groqResponse.status
+        }, groqResponse.status);
+      }
 
-  return json({
-    error: "Gemini API request failed.",
-    details: JSON.stringify(result),
-    status: geminiResponse.status
-  }, geminiResponse.status);
-}
-      // Extract Gemini's text response
-      const reply = (result.steps || [])
-        .filter(step => step.type === "model_output")
-        .flatMap(step => step.content || [])
-        .filter(item => item.type === "text")
-        .map(item => item.text)
-        .join("\n");
+      // Convert Groq stream into the format NEXUS already understands
+      const groqReader = groqResponse.body.getReader();
+      const decoder = new TextDecoder();
+      const encoder = new TextEncoder();
 
-      return json({
-        reply: reply || "Gemini returned no text response."
+      const transformedStream = new ReadableStream({
+        async start(controller) {
+          let buffer = "";
+
+          try {
+            while (true) {
+              const { value, done } = await groqReader.read();
+              buffer += decoder.decode(value || new Uint8Array(), {
+                stream: !done
+              });
+
+              const lines = buffer.split("\n");
+              buffer = lines.pop() || "";
+
+              for (const line of lines) {
+                const trimmed = line.trim();
+
+                if (!trimmed.startsWith("data:")) continue;
+
+                const payload = trimmed.slice(5).trim();
+
+                if (payload === "[DONE]") continue;
+
+                try {
+                  const chunk = JSON.parse(payload);
+                  const text = chunk.choices?.[0]?.delta?.content;
+
+                  if (text) {
+                    controller.enqueue(encoder.encode(
+                      `data: ${JSON.stringify({
+                        event_type: "step.delta",
+                        delta: { type: "text", text }
+                      })}\n\n`
+                    ));
+                  }
+                } catch {
+                  // Ignore incomplete or non-JSON stream events
+                }
+              }
+
+              if (done) break;
+            }
+
+            controller.close();
+          } catch (error) {
+            controller.error(error);
+          }
+        }
       });
 
+      return new Response(transformedStream, {
+        status: 200,
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+          "X-Accel-Buffering": "no"
+        }
+      });
     } catch (error) {
       console.error("Worker error:", error);
 
