@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,942 +5,284 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#070b11">
 <title>NEXUS AI | Personal Intelligence</title>
-
 <style>
-:root {
-  --bg: #070b11;
-  --panel: #0c141e;
-  --cyan: #58e5ff;
-  --blue: #168dc9;
-  --text: #e9f5fc;
-  --muted: #8296a8;
-  --border: rgba(88,205,240,.16);
-}
-
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: Inter, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-  height: 100dvh;
-  overflow: hidden;
-}
-
-button, textarea { font: inherit; }
-
-.app {
-  display: grid;
-  grid-template-columns: 245px 1fr;
-  height: 100dvh;
-}
-
-/* SIDEBAR */
-
-.sidebar {
-  background: #090f17;
-  border-right: 1px solid var(--border);
-  padding: 25px 18px;
-  display: flex;
-  flex-direction: column;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 48px;
-}
-
-.brand-icon {
-  width: 39px;
-  height: 39px;
-  border: 1px solid var(--cyan);
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  color: var(--cyan);
-  font-size: 23px;
-  box-shadow: 0 0 18px #168bce35;
-}
-
-.brand-name {
-  font-size: 18px;
-  font-weight: 750;
-  letter-spacing: 4px;
-}
-
-.brand-sub {
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: var(--muted);
-  margin-top: 4px;
-}
-
-.new-chat {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 10px;
-  padding: 13px;
-  text-align: left;
-  cursor: pointer;
-  margin-bottom: 35px;
-}
-
-.new-chat:hover { border-color: var(--cyan); }
-
-.side-label {
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 2px;
-  margin: 0 0 15px 8px;
-}
-
-.history-empty {
-  color: #657789;
-  font-size: 12px;
-  padding: 8px;
-  line-height: 1.6;
-}
-
-.sidebar-bottom { margin-top: auto; }
-
-.profile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-top: 1px solid var(--border);
-  padding-top: 20px;
-}
-
-.avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #12334a;
-  border: 1px solid var(--cyan);
-  display: grid;
-  place-items: center;
-  color: var(--cyan);
-}
-
-.profile-name { font-size: 13px; }
-.profile-role { font-size: 10px; color: var(--muted); margin-top: 4px; }
-
-/* MAIN */
-
-.main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  position: relative;
-  background:
-    radial-gradient(ellipse at 50% 32%, #102b3b55, transparent 58%),
-    var(--bg);
-}
-
-.topbar {
-  height: 68px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 30px;
-}
-
-.top-title {
-  font-size: 11px;
-  letter-spacing: 3px;
-  color: var(--muted);
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 10px;
-  color: #7de6b5;
-  letter-spacing: 1px;
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  background: #50e5a2;
-  border-radius: 50%;
-  box-shadow: 0 0 10px #50e5a2;
-}
-
-.content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px 7%;
-  display: flex;
-  flex-direction: column;
-}
-
-/* LIQUID METAL CORE */
-
-.welcome {
-  text-align: center;
-  padding-top: 15px;
-  transition: opacity .4s;
-}
-
-.core-stage {
-  width: min(310px, 75vw);
-  height: min(310px, 75vw);
-  margin: 0 auto 12px;
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-#nexusCore {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
-
-.core-label {
-  position: absolute;
-  pointer-events: none;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 6px;
-  color: #e5faff;
-  text-shadow: 0 0 12px #45dfff;
-  opacity: .85;
-}
-
-.welcome h1 {
-  font-size: clamp(25px, 4vw, 35px);
-  font-weight: 400;
-  margin: 0;
-  letter-spacing: 1px;
-}
-
-.welcome h1 span {
-  color: var(--cyan);
-  font-weight: 650;
-}
-
-.welcome p {
-  color: var(--muted);
-  font-size: 13px;
-  margin-top: 12px;
-}
-
-.quick-info {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 24px;
-}
-
-.info-chip {
-  border: 1px solid var(--border);
-  background: #0c1823;
-  color: #a6bdcc;
-  border-radius: 30px;
-  padding: 9px 14px;
-  font-size: 10px;
-  letter-spacing: .5px;
-}
-
-/* CHAT */
-
-.chat {
-  width: 100%;
-  max-width: 850px;
-  margin: 25px auto 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.message {
-  max-width: 85%;
-  padding: 15px 18px;
-  border-radius: 13px;
-  font-size: 14px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.user {
-  align-self: flex-end;
-  background: #12314a;
-  border: 1px solid #2676a055;
-}
-
-.assistant {
-  align-self: flex-start;
-  background: #101d29;
-  border: 1px solid var(--border);
-}
-
-.assistant-label {
-  color: var(--cyan);
-  font-size: 9px;
-  letter-spacing: 2px;
-  margin-bottom: 8px;
-}
-
-.thinking { color: var(--muted); font-style: italic; }
-
-/* INPUT */
-
-.input-area {
-  padding: 15px 7% 22px;
-  border-top: 1px solid var(--border);
-  background: #080d14ee;
-}
-
-.input-box {
-  max-width: 850px;
-  margin: auto;
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  background: #101b27;
-  border: 1px solid #294256;
-  border-radius: 15px;
-  padding: 12px 14px;
-}
-
-.input-box:focus-within {
-  border-color: var(--cyan);
-  box-shadow: 0 0 18px #168bce22;
-}
-
-textarea {
-  flex: 1;
-  resize: none;
-  max-height: 120px;
-  min-height: 27px;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--text);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-textarea::placeholder { color: #718597; }
-
-.send {
-  border: none;
-  background: var(--cyan);
-  color: #07131c;
-  border-radius: 10px;
-  width: 38px;
-  height: 38px;
-  font-size: 19px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.send:disabled { opacity: .4; cursor: wait; }
-
-.disclaimer {
-  max-width: 850px;
-  margin: 10px auto 0;
-  text-align: center;
-  color: #607487;
-  font-size: 10px;
-}
-
-/* MOBILE */
-
-@media(max-width:700px) {
-  .app { grid-template-columns: 1fr; }
-  .sidebar { display: none; }
-  .topbar { padding: 0 18px; }
-  .content { padding: 16px 17px; }
-  .welcome { padding-top: 20px; }
-  .core-stage {
-    width: min(270px, 75vw);
-    height: min(270px, 75vw);
-  }
-  .input-area { padding: 12px 14px 20px; }
-  .message { max-width: 94%; }
+:root{--bg:#070b11;--panel:#0c141e;--cyan:#58e5ff;--blue:#168dc9;--text:#e9f5fc;--muted:#8296a8;--border:rgba(88,205,240,.16)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;height:100dvh;overflow:hidden}
+button,textarea{font:inherit}
+button{cursor:pointer}
+.app{display:grid;grid-template-columns:245px 1fr;height:100dvh}
+.sidebar{background:#090f17;border-right:1px solid var(--border);padding:25px 18px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:48px}
+.brand-icon{width:43px;height:43px;border:1px solid rgba(88,229,255,.55);border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 18px #168bce35;flex-shrink:0}
+.brand-icon img{width:100%;height:100%;object-fit:cover}
+.brand-name{font-size:18px;font-weight:750;letter-spacing:4px}
+.brand-sub{font-size:9px;letter-spacing:2px;color:var(--muted);margin-top:4px}
+.new-chat{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:13px;text-align:left;margin-bottom:35px}
+.new-chat:hover,.profile-button:hover{border-color:var(--cyan)}
+.side-label{color:var(--muted);font-size:10px;letter-spacing:2px;margin:0 0 15px 8px}
+.history-empty{color:#657789;font-size:12px;padding:8px;line-height:1.6}
+.sidebar-bottom{margin-top:auto}
+.profile-button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;color:var(--text);border:0;border-top:1px solid var(--border);padding:18px 0 0}
+.avatar{width:39px;height:39px;border-radius:50%;background:#12334a;border:1px solid var(--cyan);display:grid;place-items:center;color:var(--cyan);overflow:hidden;flex-shrink:0}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.profile-name{font-size:13px}
+.profile-role{font-size:10px;color:var(--muted);margin-top:4px}
+.main{display:flex;flex-direction:column;min-width:0;position:relative;background:radial-gradient(ellipse at 50% 32%,#102b3b55,transparent 58%),var(--bg)}
+.topbar{height:68px;flex-shrink:0;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 30px}
+.top-title{font-size:11px;letter-spacing:3px;color:var(--muted)}
+.top-actions{display:flex;align-items:center;gap:20px}
+.status{display:flex;align-items:center;gap:9px;font-size:10px;color:#7de6b5;letter-spacing:1px}
+.status-dot{width:7px;height:7px;background:#50e5a2;border-radius:50%;box-shadow:0 0 10px #50e5a2}
+.mobile-profile{display:none;background:#101b27;border:1px solid var(--border);border-radius:50%;padding:0;width:36px;height:36px;overflow:hidden}
+.mobile-profile img{width:100%;height:100%;object-fit:cover}
+.content{flex:1;overflow-y:auto;padding:20px 7%;display:flex;flex-direction:column;scroll-behavior:smooth}
+.welcome{text-align:center;padding-top:15px;transition:opacity .4s}
+.core-stage{width:min(310px,75vw);height:min(310px,75vw);margin:0 auto 12px;position:relative;display:grid;place-items:center}
+.nexus-core-canvas{width:100%;height:100%;display:block;overflow:visible}
+.welcome h1{font-size:clamp(25px,4vw,35px);font-weight:400;margin:0;letter-spacing:1px}
+.welcome h1 span{color:var(--cyan);font-weight:650}
+.welcome p{color:var(--muted);font-size:13px;margin-top:12px}
+.quick-info{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px}
+.info-chip{border:1px solid var(--border);background:#0c1823;color:#a6bdcc;border-radius:30px;padding:9px 14px;font-size:10px;letter-spacing:.5px}
+.chat{width:100%;max-width:850px;margin:25px auto 10px;display:flex;flex-direction:column;gap:22px}
+.message-row{display:flex;align-items:flex-start;gap:11px;width:100%;animation:messageIn .25s ease-out}
+@keyframes messageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.message-row.user-row{justify-content:flex-end}
+.message-row.assistant-row{justify-content:flex-start}
+.message-avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.ai-avatar{background:#02070c;border:1px solid rgba(88,229,255,.38);box-shadow:0 0 16px #168bce26}
+.ai-avatar canvas{width:100%;height:100%;display:block}
+.user-avatar{background:#12334a;border:1px solid var(--cyan);color:var(--cyan);font-size:15px;font-weight:600}
+.user-avatar img{width:100%;height:100%;object-fit:cover}
+.message{max-width:min(78%,720px);padding:14px 17px;border-radius:14px;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{background:#12314a;border:1px solid #2676a055;border-top-right-radius:5px}
+.assistant{background:#101d29;border:1px solid var(--border);border-top-left-radius:5px}
+.assistant-label{color:var(--cyan);font-size:9px;letter-spacing:2px;margin-bottom:7px}
+.thinking{color:var(--muted);font-style:italic}
+.input-area{padding:15px 7% 22px;border-top:1px solid var(--border);background:#080d14ee}
+.input-box{max-width:850px;margin:auto;display:flex;align-items:flex-end;gap:12px;background:#101b27;border:1px solid #294256;border-radius:15px;padding:12px 14px}
+.input-box:focus-within{border-color:var(--cyan);box-shadow:0 0 18px #168bce22}
+textarea{flex:1;resize:none;max-height:120px;min-height:27px;background:transparent;border:none;outline:none;color:var(--text);font-size:14px;line-height:1.6}
+textarea::placeholder{color:#718597}
+.send{border:none;background:var(--cyan);color:#07131c;border-radius:10px;width:38px;height:38px;font-size:19px;flex-shrink:0}
+.send:disabled{opacity:.4;cursor:wait}
+.disclaimer{max-width:850px;margin:10px auto 0;text-align:center;color:#607487;font-size:10px}
+/* Profile editor */
+.profile-modal-backdrop{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.68);display:none;align-items:center;justify-content:center;padding:20px}
+.profile-modal-backdrop.open{display:flex}
+.profile-modal{width:min(360px,100%);background:#0c1722;border:1px solid #28506a;border-radius:18px;padding:22px;box-shadow:0 20px 70px #000a}
+.modal-heading{font-size:14px;letter-spacing:2px;margin:0 0 18px}
+.profile-preview{width:92px;height:92px;margin:0 auto 12px;border-radius:50%;overflow:hidden;border:1px solid var(--cyan);background:#12334a;display:grid;place-items:center;color:var(--cyan);font-size:28px}
+.profile-preview img{width:100%;height:100%;object-fit:cover}
+.profile-caption{text-align:center;color:var(--muted);font-size:12px;margin-bottom:20px}
+.modal-actions{display:grid;gap:9px}
+.modal-actions button{border-radius:10px;padding:12px;border:1px solid var(--border);background:#122333;color:var(--text)}
+.modal-actions button.primary{background:#1b9dc3;color:#04121a;border-color:#1b9dc3;font-weight:650}
+.modal-actions button.remove{color:#ffb0b0}
+.modal-close{margin-top:12px;width:100%;background:transparent!important;border:0!important;color:var(--muted)!important;padding:8px!important}
+@media(max-width:700px){
+ .app{grid-template-columns:1fr}.sidebar{display:none}.topbar{padding:0 18px}.mobile-profile{display:block}
+ .top-actions{gap:12px}.content{padding:16px 17px}.welcome{padding-top:20px}
+ .core-stage{width:min(270px,75vw);height:min(270px,75vw)}
+ .input-area{padding:12px 14px 20px}.message{max-width:calc(100% - 52px);font-size:13px}
+ .message-avatar{width:38px;height:38px;flex-basis:38px}
+ .chat{gap:17px}
 }
 </style>
 </head>
-
 <body>
-
 <div class="app">
-
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-icon">✧</div>
-      <div>
-        <div class="brand-name">NEXUS</div>
-        <div class="brand-sub">PERSONAL AI SYSTEM</div>
-      </div>
+ <aside class="sidebar">
+  <div class="brand">
+   <div class="brand-icon"><img id="brandLogo" alt="NEXUS particle logo" src="nexus-logo.jpg"></div>
+   <div><div class="brand-name">NEXUS</div><div class="brand-sub">PERSONAL AI SYSTEM</div></div>
+  </div>
+  <button class="new-chat" id="newChat">＋ &nbsp; New conversation</button>
+  <div class="side-label">CONVERSATIONS</div>
+  <div class="history-empty">Your conversation history will appear here.</div>
+  <div class="sidebar-bottom">
+   <button class="profile-button" id="profileButton" aria-label="Edit your profile photo">
+    <div class="avatar" id="sidebarAvatar">S</div>
+    <div><div class="profile-name">SQCK</div><div class="profile-role">FOUNDER · AUTHORIZED USER</div></div>
+   </button>
+  </div>
+ </aside>
+ <main class="main">
+  <header class="topbar">
+   <div class="top-title">NEXUS / INTERFACE</div>
+   <div class="top-actions">
+    <div class="status"><span class="status-dot"></span>SYSTEM ONLINE</div>
+    <button class="mobile-profile" id="mobileProfileButton" aria-label="Edit profile"><span id="mobileAvatarLetter">S</span></button>
+   </div>
+  </header>
+  <section class="content" id="content">
+   <div class="welcome" id="welcome">
+    <div class="core-stage" id="core"><canvas class="nexus-core-canvas" aria-label="Animated NEXUS core"></canvas></div>
+    <h1>Good evening, <span>Sir.</span></h1>
+    <p>All systems operational. How may I assist you?</p>
+    <div class="quick-info">
+     <div class="info-chip">◆ NEXUS CORE</div><div class="info-chip">◆ GROQ ENGINE</div><div class="info-chip">◆ SECURE CONNECTION</div>
     </div>
-
-    <button class="new-chat" id="newChat">＋ &nbsp; New conversation</button>
-
-    <div class="side-label">CONVERSATIONS</div>
-    <div class="history-empty">Your conversation history will appear here.</div>
-
-    <div class="sidebar-bottom">
-      <div class="profile">
-        <div class="avatar">S</div>
-        <div>
-          <div class="profile-name">SQCK</div>
-          <div class="profile-role">FOUNDER · AUTHORIZED USER</div>
-        </div>
-      </div>
-    </div>
-  </aside>
-
-  <main class="main">
-
-    <header class="topbar">
-      <div class="top-title">NEXUS / INTERFACE</div>
-      <div class="status">
-        <span class="status-dot"></span>
-        SYSTEM ONLINE
-      </div>
-    </header>
-
-    <section class="content" id="content">
-
-      <div class="welcome" id="welcome">
-
-        <div class="core-stage" id="core">
-          <canvas id="nexusCore"></canvas>
-          <div class="core-label">NEXUS</div>
-        </div>
-
-        <h1>Good evening, <span>Sir.</span></h1>
-        <p>All systems operational. How may I assist you?</p>
-
-        <div class="quick-info">
-          <div class="info-chip">◆ NEXUS CORE</div>
-          <div class="info-chip">◆ GROQ ENGINE</div>
-          <div class="info-chip">◆ SECURE CONNECTION</div>
-        </div>
-
-      </div>
-
-      <div class="chat" id="chat"></div>
-
-    </section>
-
-    <footer class="input-area">
-      <div class="input-box">
-        <textarea
-          id="message"
-          rows="1"
-          placeholder="How can I assist you, Sir?"
-          aria-label="Message NEXUS AI"
-        ></textarea>
-        <button class="send" id="send" aria-label="Send message">↑</button>
-      </div>
-
-      <div class="disclaimer">
-        NEXUS AI · PERSONAL ASSISTANT · FOUNDER ACCESS
-      </div>
-    </footer>
-
-  </main>
+   </div>
+   <div class="chat" id="chat"></div>
+  </section>
+  <footer class="input-area">
+   <div class="input-box">
+    <textarea id="message" rows="1" placeholder="How can I assist you, Sir?" aria-label="Message NEXUS AI"></textarea>
+    <button class="send" id="send" aria-label="Send message">↑</button>
+   </div>
+   <div class="disclaimer">NEXUS AI · PERSONAL ASSISTANT · FOUNDER ACCESS</div>
+  </footer>
+ </main>
 </div>
 
+<div class="profile-modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+ <div class="profile-modal">
+  <h2 class="modal-heading" id="profileModalTitle">PROFILE SETTINGS</h2>
+  <div class="profile-preview" id="profilePreview">S</div>
+  <div class="profile-caption">Founder profile · SQCK</div>
+  <div class="modal-actions">
+   <button class="primary" id="changePhoto">Choose profile photo</button>
+   <button class="remove" id="removePhoto">Remove current photo</button>
+  </div>
+  <button class="modal-close" id="closeProfile">Close</button>
+ </div>
+</div>
+<input type="file" id="photoInput" accept="image/*" hidden>
+
 <script>
-/* ==========================================
-   NEXUS LIQUID POLYGON ENGINE
-   Native Canvas - no external dependencies
-========================================== */
-
-const canvas = document.getElementById("nexusCore");
-const ctx = canvas.getContext("2d");
-
-let W = 0;
-let H = 0;
-let DPR = 1;
-
-let coreEnergy = 0;
-let targetEnergy = 0;
-let speechActivity = 0;
-let morphSeed = 0;
-let currentSides = 9;
-let targetSides = 9;
-let lastSideChange = 0;
-let animationTime = 0;
-
-function resizeCore() {
-  const rect = canvas.getBoundingClientRect();
-
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-  W = rect.width;
-  H = rect.height;
-
-  canvas.width = Math.round(W * DPR);
-  canvas.height = Math.round(H * DPR);
-
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+/* Shared animation engine: one independent canvas per visible NEXUS avatar. */
+let coreEnergy=0,targetEnergy=0,speechActivity=0,morphSeed=0,currentSides=9,targetSides=9,lastSideChange=0;
+function smoothNoise(t,seed){return Math.sin(t*1.3+seed)*.45+Math.sin(t*2.1+seed*1.7)*.27+Math.cos(t*.7+seed*.8)*.28}
+function polygonPoints(w,h,time,radius,sides,energy,layer=0){
+ const points=[];
+ for(let i=0;i<sides;i++){
+  const angle=Math.PI*2*i/sides;
+  const noise=smoothNoise(time*.8+i*.65+layer*2,morphSeed+i*.9);
+  const ripple=Math.sin(time*2.1+i*1.4+layer)*.035;
+  const deformation=noise*(.10+energy*.18)+ripple;
+  const r=radius*(1+deformation);
+  points.push({x:w/2+Math.cos(angle)*r,y:h/2+Math.sin(angle)*r});
+ }
+ return points;
 }
-
-window.addEventListener("resize", resizeCore);
-resizeCore();
-
-function smoothNoise(t, seed) {
-  return (
-    Math.sin(t * 1.3 + seed) * .45 +
-    Math.sin(t * 2.1 + seed * 1.7) * .27 +
-    Math.cos(t * .7 + seed * .8) * .28
-  );
+function drawSmoothPolygon(ctx,points){
+ if(points.length<3)return;
+ ctx.beginPath();
+ const mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
+ ctx.moveTo(mid.x,mid.y);
+ for(let i=1;i<=points.length;i++){
+  const p=points[i%points.length],n=points[(i+1)%points.length];
+  ctx.quadraticCurveTo(p.x,p.y,(p.x+n.x)/2,(p.y+n.y)/2);
+ }
+ ctx.closePath();
 }
-
-function drawSmoothPolygon(points) {
-  if (points.length < 3) return;
-
-  ctx.beginPath();
-
-  const firstMid = {
-    x: (points[0].x + points[1].x) / 2,
-    y: (points[0].y + points[1].y) / 2
-  };
-
-  ctx.moveTo(firstMid.x, firstMid.y);
-
-  for (let i = 1; i <= points.length; i++) {
-    const p = points[i % points.length];
-    const next = points[(i + 1) % points.length];
-
-    const mid = {
-      x: (p.x + next.x) / 2,
-      y: (p.y + next.y) / 2
-    };
-
-    ctx.quadraticCurveTo(p.x, p.y, mid.x, mid.y);
-  }
-
-  ctx.closePath();
+function drawOneCore(canvas,t,energy){
+ const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2),w=rect.width,h=rect.height;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+ const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const radius=Math.min(w,h)*.34;
+ const glow=ctx.createRadialGradient(w/2,h/2,1,w/2,h/2,radius*2.1);
+ glow.addColorStop(0,`rgba(27,165,220,${.13+energy*.12})`);glow.addColorStop(.55,"rgba(12,78,120,.05)");glow.addColorStop(1,"rgba(0,0,0,0)");
+ ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ const count=Math.max(12,Math.floor(24+energy*22));
+ for(let i=0;i<count;i++){const a=i*2.399+t*(.15+energy*.5),orbit=radius*(1.1+.15*Math.sin(t+i)),x=w/2+Math.cos(a)*orbit,y=h/2+Math.sin(a)*orbit;ctx.beginPath();ctx.arc(x,y,.65+energy*.7,0,Math.PI*2);ctx.fillStyle=`rgba(90,220,255,${.12+.3*Math.abs(Math.sin(t*1.8+i))})`;ctx.fill()}
+ const sides=Math.round(currentSides);
+ const outer=polygonPoints(w,h,t,radius*1.16,sides+3,energy,2);drawSmoothPolygon(ctx,outer);ctx.strokeStyle=`rgba(69,210,255,${.2+energy*.3})`;ctx.lineWidth=.8;ctx.shadowColor="#38cfff";ctx.shadowBlur=8+energy*12;ctx.stroke();ctx.shadowBlur=0;
+ const pts=polygonPoints(w,h,t,radius,sides,energy,0);drawSmoothPolygon(ctx,pts);
+ const metal=ctx.createRadialGradient(w*.39,h*.34,1,w*.53,h*.54,radius*1.4);
+ metal.addColorStop(0,"#f2ffff");metal.addColorStop(.12,"#8eeaff");metal.addColorStop(.27,"#426c83");metal.addColorStop(.43,"#162e40");metal.addColorStop(.58,"#8bb7c5");metal.addColorStop(.72,"#172b39");metal.addColorStop(.88,"#315a70");metal.addColorStop(1,"#08131e");
+ ctx.fillStyle=metal;ctx.shadowColor="#21b9ed";ctx.shadowBlur=10+energy*17;ctx.fill();ctx.shadowBlur=0;
+ ctx.save();drawSmoothPolygon(ctx,pts);ctx.clip();
+ const shine=ctx.createLinearGradient(w*.2,h*.1,w*.8,h*.9);shine.addColorStop(0,"rgba(255,255,255,.45)");shine.addColorStop(.2,"rgba(110,235,255,.12)");shine.addColorStop(.5,"rgba(0,0,0,.12)");shine.addColorStop(.75,"rgba(80,210,255,.16)");shine.addColorStop(1,"rgba(255,255,255,.3)");ctx.fillStyle=shine;ctx.fillRect(0,0,w,h);
+ const rx=w*(.5+.23*Math.sin(t*.65)),ry=h*(.5+.2*Math.cos(t*.83)),reflection=ctx.createRadialGradient(rx,ry,1,rx,ry,radius*.85);reflection.addColorStop(0,`rgba(190,250,255,${.2+energy*.18})`);reflection.addColorStop(.35,"rgba(45,180,220,.1)");reflection.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=reflection;ctx.fillRect(0,0,w,h);ctx.restore();
+ const inner=polygonPoints(w,h,t*1.35,radius*.62,sides+2,energy,4);drawSmoothPolygon(ctx,inner);ctx.strokeStyle=`rgba(105,230,255,${.18+energy*.32})`;ctx.lineWidth=.8;ctx.shadowColor="#54dfff";ctx.shadowBlur=6;ctx.stroke();ctx.shadowBlur=0;
+ const nr=radius*(.16+energy*.035),nucleus=ctx.createRadialGradient(w/2-2,h/2-2,1,w/2,h/2,nr);nucleus.addColorStop(0,"#fff");nucleus.addColorStop(.25,"#9df0ff");nucleus.addColorStop(.65,"#1789bd");nucleus.addColorStop(1,"rgba(10,50,80,.1)");ctx.beginPath();ctx.arc(w/2,h/2,nr,0,Math.PI*2);ctx.fillStyle=nucleus;ctx.shadowColor="#4ce0ff";ctx.shadowBlur=9+energy*14;ctx.fill();ctx.shadowBlur=0;
 }
-
-function polygonPoints(time, radius, sides, energy, layer = 0) {
-  const points = [];
-
-  for (let i = 0; i < sides; i++) {
-    const angle = (Math.PI * 2 * i) / sides;
-
-    const noise = smoothNoise(
-      time * .8 + i * .65 + layer * 2,
-      morphSeed + i * .9
-    );
-
-    const ripple =
-      Math.sin(time * 2.1 + i * 1.4 + layer) * .035;
-
-    const deformation =
-      noise * (.10 + energy * .18) + ripple;
-
-    const r = radius * (1 + deformation);
-
-    points.push({
-      x: W / 2 + Math.cos(angle) * r,
-      y: H / 2 + Math.sin(angle) * r
-    });
-  }
-
-  return points;
+function animateCores(ms){
+ const t=ms*.001;coreEnergy+=(targetEnergy-coreEnergy)*.045;targetEnergy*=.985;speechActivity*=.94;
+ if(t-lastSideChange>3.5+Math.random()*2.5){targetSides=7+Math.floor(Math.random()*8);lastSideChange=t}
+ currentSides+=(targetSides-currentSides)*.025;
+ const energy=Math.min(1,coreEnergy+speechActivity);
+ document.querySelectorAll(".nexus-core-canvas").forEach(c=>drawOneCore(c,t,energy));
+ requestAnimationFrame(animateCores);
 }
+requestAnimationFrame(animateCores);
+function coreStimulus(amount){targetEnergy=Math.min(1,targetEnergy+amount);speechActivity=Math.min(1,speechActivity+amount*.55)}
 
-function drawParticles(time, energy, radius) {
-  const count = 35 + Math.floor(energy * 35);
-
-  for (let i = 0; i < count; i++) {
-    const angle = i * 2.399 + time * (.15 + energy * .5);
-
-    const orbit =
-      radius * (1.1 + .15 * Math.sin(time + i));
-
-    const x = W / 2 + Math.cos(angle) * orbit;
-    const y = H / 2 + Math.sin(angle) * orbit;
-
-    const alpha =
-      .12 + .35 * Math.abs(Math.sin(time * 1.8 + i));
-
-    ctx.beginPath();
-    ctx.arc(x, y, 1 + energy * 1.2, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(90,220,255,${alpha})`;
-    ctx.fill();
-  }
+/* Profile photo: stored locally in this browser; never uploaded to the backend. */
+const photoInput=document.getElementById("photoInput"),profileModal=document.getElementById("profileModal");
+let profilePhoto=localStorage.getItem("nexusProfilePhoto")||"";
+function renderProfile(){
+ const sidebar=document.getElementById("sidebarAvatar"),preview=document.getElementById("profilePreview"),mobile=document.getElementById("mobileProfileButton");
+ [sidebar,preview].forEach(el=>{el.innerHTML="";if(profilePhoto){const im=document.createElement("img");im.src=profilePhoto;im.alt="Profile photo";el.appendChild(im)}else{el.textContent="S"}});
+ mobile.innerHTML="";if(profilePhoto){const im=document.createElement("img");im.src=profilePhoto;im.alt="";mobile.appendChild(im)}else{mobile.textContent="S"}
 }
-
-function drawCore(time) {
-  ctx.clearRect(0, 0, W, H);
-
-  coreEnergy += (targetEnergy - coreEnergy) * .045;
-  targetEnergy *= .985;
-
-  speechActivity *= .94;
-
-  animationTime = time * .001;
-
-  const t = animationTime;
-  const energy = Math.min(1, coreEnergy + speechActivity);
-
-  const radius = Math.min(W, H) * .34;
-
-  if (t - lastSideChange > 3.5 + Math.random() * 2.5) {
-    targetSides = 7 + Math.floor(Math.random() * 8);
-    lastSideChange = t;
-  }
-
-  currentSides += (targetSides - currentSides) * .025;
-
-  const sides = Math.round(currentSides);
-
-  /* Background glow */
-
-  const glow = ctx.createRadialGradient(
-    W/2, H/2, 5,
-    W/2, H/2, radius * 2.1
-  );
-
-  glow.addColorStop(0, `rgba(27,165,220,${.16 + energy * .12})`);
-  glow.addColorStop(.55, "rgba(12,78,120,.07)");
-  glow.addColorStop(1, "rgba(0,0,0,0)");
-
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
-
-  /* Orbital particles */
-
-  drawParticles(t, energy, radius);
-
-  /* Outer energy contour */
-
-  const outerPoints = polygonPoints(
-    t, radius * 1.16, sides + 3, energy, 2
-  );
-
-  drawSmoothPolygon(outerPoints);
-  ctx.strokeStyle = `rgba(69,210,255,${.22 + energy * .35})`;
-  ctx.lineWidth = 1;
-  ctx.shadowColor = "#38cfff";
-  ctx.shadowBlur = 14 + energy * 20;
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-
-  /* Main liquid metal body */
-
-  const points = polygonPoints(
-    t, radius, sides, energy, 0
-  );
-
-  drawSmoothPolygon(points);
-
-  const metal = ctx.createRadialGradient(
-    W * .39, H * .34, 2,
-    W * .53, H * .54, radius * 1.4
-  );
-
-  metal.addColorStop(0, "#f2ffff");
-  metal.addColorStop(.12, "#8eeaff");
-  metal.addColorStop(.27, "#426c83");
-  metal.addColorStop(.43, "#162e40");
-  metal.addColorStop(.58, "#8bb7c5");
-  metal.addColorStop(.72, "#172b39");
-  metal.addColorStop(.88, "#315a70");
-  metal.addColorStop(1, "#08131e");
-
-  ctx.fillStyle = metal;
-  ctx.shadowColor = "#21b9ed";
-  ctx.shadowBlur = 24 + energy * 30;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  /* Metallic highlight */
-
-  ctx.save();
-  drawSmoothPolygon(points);
-  ctx.clip();
-
-  const shine = ctx.createLinearGradient(
-    W * .2, H * .1,
-    W * .8, H * .9
-  );
-
-  shine.addColorStop(0, "rgba(255,255,255,.48)");
-  shine.addColorStop(.2, "rgba(110,235,255,.12)");
-  shine.addColorStop(.5, "rgba(0,0,0,.12)");
-  shine.addColorStop(.75, "rgba(80,210,255,.16)");
-  shine.addColorStop(1, "rgba(255,255,255,.35)");
-
-  ctx.fillStyle = shine;
-  ctx.fillRect(0, 0, W, H);
-
-  /* Moving liquid reflections */
-
-  const reflectionX =
-    W * (.5 + .23 * Math.sin(t * .65));
-
-  const reflectionY =
-    H * (.5 + .2 * Math.cos(t * .83));
-
-  const reflection = ctx.createRadialGradient(
-    reflectionX, reflectionY, 1,
-    reflectionX, reflectionY, radius * .85
-  );
-
-  reflection.addColorStop(0, `rgba(190,250,255,${.22 + energy * .2})`);
-  reflection.addColorStop(.35, "rgba(45,180,220,.12)");
-  reflection.addColorStop(1, "rgba(0,0,0,0)");
-
-  ctx.fillStyle = reflection;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.restore();
-
-  /* Inner flowing geometry */
-
-  const innerPoints = polygonPoints(
-    t * 1.35, radius * .62, sides + 2, energy, 4
-  );
-
-  drawSmoothPolygon(innerPoints);
-
-  ctx.strokeStyle = `rgba(105,230,255,${.22 + energy * .4})`;
-  ctx.lineWidth = 1.2;
-  ctx.shadowColor = "#54dfff";
-  ctx.shadowBlur = 12;
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-
-  /* Central nucleus */
-
-  const nucleusRadius = radius * (.16 + energy * .035);
-
-  const nucleus = ctx.createRadialGradient(
-    W/2 - 5, H/2 - 5, 1,
-    W/2, H/2, nucleusRadius
-  );
-
-  nucleus.addColorStop(0, "#ffffff");
-  nucleus.addColorStop(.25, "#9df0ff");
-  nucleus.addColorStop(.65, "#1789bd");
-  nucleus.addColorStop(1, "rgba(10,50,80,.1)");
-
-  ctx.beginPath();
-  ctx.arc(W/2, H/2, nucleusRadius, 0, Math.PI * 2);
-  ctx.fillStyle = nucleus;
-  ctx.shadowColor = "#4ce0ff";
-  ctx.shadowBlur = 25 + energy * 35;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  requestAnimationFrame(drawCore);
-}
-
-requestAnimationFrame(drawCore);
-
-/* Stimulus controls */
-
-function coreStimulus(amount) {
-  targetEnergy = Math.min(1, targetEnergy + amount);
-  speechActivity = Math.min(1, speechActivity + amount * .55);
-}
-
-/* ==========================================
-   NEXUS CHAT ENGINE
-========================================== */
-
-const WORKER_URL =
-  "https://nexus-ai-backend.namansheelam.workers.dev/";
-
-const messageInput = document.getElementById("message");
-const sendButton = document.getElementById("send");
-const chat = document.getElementById("chat");
-const welcome = document.getElementById("welcome");
-const content = document.getElementById("content");
-
-let busy = false;
-
-function addMessage(text, type) {
-  const element = document.createElement("div");
-  element.className = "message " + type;
-
-  if (type === "assistant") {
-    const label = document.createElement("div");
-    label.className = "assistant-label";
-    label.textContent = "NEXUS";
-    element.appendChild(label);
-  }
-
-  const body = document.createElement("div");
-  body.textContent = text;
-  element.appendChild(body);
-
-  chat.appendChild(element);
-  content.scrollTop = content.scrollHeight;
-
-  return body;
-}
-
-async function sendMessage() {
-  const message = messageInput.value.trim();
-
-  if (!message || busy) return;
-
-  busy = true;
-  sendButton.disabled = true;
-
-  welcome.style.display = "none";
-
-  coreStimulus(.9);
-  addMessage(message, "user");
-
-  messageInput.value = "";
-  messageInput.style.height = "27px";
-
-  const responseBody =
-    addMessage("One moment, Sir...", "assistant");
-
-  responseBody.classList.add("thinking");
-
-  try {
-    const response = await fetch(WORKER_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ message })
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-
-      throw new Error(
-        errorData.details ||
-        errorData.error ||
-        "Server returned status " + response.status
-      );
-    }
-
-    if (!response.body) {
-      throw new Error("Streaming response unavailable.");
-    }
-
-    responseBody.textContent = "";
-    responseBody.classList.remove("thinking");
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-
-    let buffer = "";
-    let receivedText = "";
-
-    while (true) {
-      const { value, done } = await reader.read();
-
-      buffer += decoder.decode(value || new Uint8Array(), {
-        stream: !done
-      });
-
-      const events = buffer.split("\n\n");
-      buffer = events.pop() || "";
-
-      for (const event of events) {
-        const lines = event.split("\n");
-
-        for (const line of lines) {
-          if (!line.startsWith("data:")) continue;
-
-          const payload = line.slice(5).trim();
-
-          if (!payload || payload === "[DONE]") continue;
-
-          try {
-            const data = JSON.parse(payload);
-
-            if (
-              data.event_type === "step.delta" &&
-              data.delta?.type === "text"
-            ) {
-              const text = data.delta.text || "";
-
-              receivedText += text;
-              responseBody.textContent = receivedText;
-
-              /* Animate according to actual incoming text */
-              coreStimulus(
-                Math.min(.25, .035 + text.length * .012)
-              );
-
-              content.scrollTop = content.scrollHeight;
-            }
-          } catch {
-            // Ignore non-JSON stream events.
-          }
-        }
-      }
-
-      if (done) break;
-    }
-
-    if (!receivedText) {
-      responseBody.textContent =
-        "I didn't receive a text response, Sir. Please try again.";
-    }
-
-    coreStimulus(.35);
-
-  } catch (error) {
-    responseBody.classList.remove("thinking");
-    responseBody.textContent =
-      "Connection error: " + error.message;
-
-    coreStimulus(.8);
-
-  } finally {
-    busy = false;
-    sendButton.disabled = false;
-    messageInput.focus();
-  }
-}
-
-sendButton.addEventListener("click", sendMessage);
-
-messageInput.addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    sendMessage();
-  }
+function openProfile(){renderProfile();profileModal.classList.add("open")}
+function closeProfile(){profileModal.classList.remove("open")}
+document.getElementById("profileButton").addEventListener("click",openProfile);
+document.getElementById("mobileProfileButton").addEventListener("click",openProfile);
+document.getElementById("closeProfile").addEventListener("click",closeProfile);
+profileModal.addEventListener("click",e=>{if(e.target===profileModal)closeProfile()});
+document.getElementById("changePhoto").addEventListener("click",()=>photoInput.click());
+document.getElementById("removePhoto").addEventListener("click",()=>{profilePhoto="";localStorage.removeItem("nexusProfilePhoto");renderProfile();});
+photoInput.addEventListener("change",()=>{
+ const file=photoInput.files&&photoInput.files[0];if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Please choose an image file.");return}
+ if(file.size>8*1024*1024){alert("Please choose an image smaller than 8 MB.");photoInput.value="";return}
+ const reader=new FileReader();reader.onload=()=>{profilePhoto=reader.result;try{localStorage.setItem("nexusProfilePhoto",profilePhoto)}catch(e){alert("This image is too large for browser storage. Please choose a smaller photo.")}renderProfile();};reader.readAsDataURL(file);photoInput.value="";
 });
+renderProfile();
 
-messageInput.addEventListener("input", () => {
-  messageInput.style.height = "27px";
-
-  messageInput.style.height =
-    Math.min(messageInput.scrollHeight, 120) + "px";
-});
-
-document.getElementById("newChat").addEventListener("click", () => {
-  if (busy) return;
-
-  chat.innerHTML = "";
-  welcome.style.display = "block";
-  content.scrollTop = 0;
-  coreStimulus(.3);
-  messageInput.focus();
-});
+/* NEXUS chat engine */
+const WORKER_URL="https://nexus-ai-backend.namansheelam.workers.dev/";
+const messageInput=document.getElementById("message"),sendButton=document.getElementById("send"),chat=document.getElementById("chat"),welcome=document.getElementById("welcome"),content=document.getElementById("content");
+let busy=false;
+function addMessage(text,type){
+ const row=document.createElement("div");row.className="message-row "+(type==="user"?"user-row":"assistant-row");
+ if(type==="assistant"){
+  const avatar=document.createElement("div");avatar.className="message-avatar ai-avatar";const c=document.createElement("canvas");c.className="nexus-core-canvas";c.setAttribute("aria-label","Animated NEXUS avatar");avatar.appendChild(c);row.appendChild(avatar);
+ }else{
+  const bubble=document.createElement("div");bubble.className="message user";const body=document.createElement("div");body.textContent=text;bubble.appendChild(body);
+  const avatar=document.createElement("div");avatar.className="message-avatar user-avatar";
+  if(profilePhoto){const im=document.createElement("img");im.src=profilePhoto;im.alt="Your profile";avatar.appendChild(im)}else{avatar.textContent="S"}
+  row.append(bubble,avatar);chat.appendChild(row);content.scrollTop=content.scrollHeight;return body;
+ }
+ const bubble=document.createElement("div");bubble.className="message assistant";
+ const label=document.createElement("div");label.className="assistant-label";label.textContent="NEXUS";
+ const body=document.createElement("div");body.textContent=text;bubble.append(label,body);row.appendChild(bubble);chat.appendChild(row);content.scrollTop=content.scrollHeight;return body;
+}
+async function sendMessage(){
+ const message=messageInput.value.trim();if(!message||busy)return;
+ busy=true;sendButton.disabled=true;welcome.style.display="none";coreStimulus(.9);
+ addMessage(message,"user");messageInput.value="";messageInput.style.height="27px";
+ const responseBody=addMessage("One moment, Sir...","assistant");responseBody.classList.add("thinking");
+ try{
+  const response=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+  if(!response.ok){const errorData=await response.json().catch(()=>({}));throw new Error(errorData.details||errorData.error||"Server returned status "+response.status)}
+  if(!response.body)throw new Error("Streaming response unavailable.");
+  responseBody.textContent="";responseBody.classList.remove("thinking");
+  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",receivedText="";
+  while(true){
+   const {value,done}=await reader.read();
+   buffer+=decoder.decode(value||new Uint8Array(),{stream:!done});
+   const events=buffer.split("\n\n");buffer=events.pop()||"";
+   for(const event of events){for(const line of event.split("\n")){if(!line.startsWith("data:"))continue;const payload=line.slice(5).trim();if(!payload||payload==="[DONE]")continue;
+    try{const data=JSON.parse(payload);if(data.event_type==="step.delta"&&data.delta?.type==="text"){const chunk=data.delta.text||"";receivedText+=chunk;responseBody.textContent=receivedText;coreStimulus(Math.min(.25,.035+chunk.length*.012));content.scrollTop=content.scrollHeight}}catch{/* Ignore non-JSON stream events. */}
+   }}
+   if(done)break;
+  }
+  if(!receivedText)responseBody.textContent="I didn't receive a text response, Sir. Please try again.";
+  coreStimulus(.35);
+ }catch(error){responseBody.classList.remove("thinking");responseBody.textContent="Connection error: "+error.message;coreStimulus(.8)}
+ finally{busy=false;sendButton.disabled=false;messageInput.focus()}
+}
+sendButton.addEventListener("click",sendMessage);
+messageInput.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendMessage()}});
+messageInput.addEventListener("input",()=>{messageInput.style.height="27px";messageInput.style.height=Math.min(messageInput.scrollHeight,120)+"px"});
+document.getElementById("newChat").addEventListener("click",()=>{if(busy)return;chat.innerHTML="";welcome.style.display="block";content.scrollTop=0;coreStimulus(.3);messageInput.focus()});
 </script>
-
 </body>
 </html>
