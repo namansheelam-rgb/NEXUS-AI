@@ -1,4 +1,3 @@
-
 // NEXUS GitHub deployment test
 const ALLOWED_ORIGIN = "https://namansheelam-rgb.github.io";
 const OWNER_ID = "nexus-owner-v1";
