@@ -134,19 +134,80 @@ async function sendMessage() {
         message: message
       })
     });
+if (!response.ok) {
+  const errorData = await response.json().catch(() => ({}));
+  throw new Error(
+    errorData.error || "Request failed." +
+    (errorData.details ? " Details: " + errorData.details : "")
+  );
+}
 
-    const data = await response.json();
+if (!response.body) {
+  throw new Error("Streaming response is unavailable.");
+}
 
-    if (!response.ok) {
-      throw new Error(
-  (data.error || "Request failed.") +
-  (data.details ? " Details: " + data.details : "") +
-  (data.status ? " HTTP: " + data.status : "")
-);
+const reader = response.body.getReader();
+const decoder = new TextDecoder();
+
+let buffer = "";
+let receivedText = false;
+
+function processEventBlock(block) {
+  const dataLine = block
+    .split(/\r?\n/)
+    .find(line => line.startsWith("data:"));
+
+  if (!dataLine) return;
+
+  const payload = dataLine.slice(5).trim();
+
+  if (!payload || payload === "[DONE]") return;
+
+  try {
+    const event = JSON.parse(payload);
+
+    if (
+      event.event_type === "step.delta" &&
+      event.delta?.type === "text"
+    ) {
+      if (!receivedText) {
+        loading.textContent = "";
+        receivedText = true;
+      }
+
+      loading.textContent += event.delta.text;
+      chat.scrollTop = chat.scrollHeight;
     }
+  } catch (error) {
+    console.warn("Could not parse stream event:", error);
+  }
+}
 
-    loading.textContent = data.reply || "No response received.";
+while (true) {
+  const { value, done } = await reader.read();
 
+  if (done) {
+    buffer += decoder.decode();
+    break;
+  }
+
+  buffer += decoder.decode(value, { stream: true });
+
+  const blocks = buffer.split(/\r?\n\r?\n/);
+  buffer = blocks.pop() || "";
+
+  for (const block of blocks) {
+    processEventBlock(block);
+  }
+}
+
+if (buffer.trim()) {
+  processEventBlock(buffer);
+}
+
+if (!receivedText) {
+  loading.textContent = "No response received.";
+}
   } catch (error) {
     loading.textContent = "Connection error: " + error.message;
     console.error("NEXUS AI error:", error);
