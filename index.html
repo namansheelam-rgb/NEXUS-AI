@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS AI</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #10131b;
+  color: #f1f3f8;
+  font-family: -apple-system, sans-serif;
+}
+header {
+  padding: 22px;
+  border-bottom: 1px solid #292e3b;
+  font-size: 22px;
+  font-weight: 700;
+}
+header span { color: #8b9cff; }
+main {
+  max-width: 750px;
+  margin: auto;
+  padding: 20px;
+}
+.status {
+  color: #9da8bb;
+  font-size: 13px;
+  margin: 15px 0 25px;
+}
+#chat {
+  height: 55vh;
+  overflow-y: auto;
+  padding: 12px 0;
+}
+.message {
+  padding: 14px;
+  margin: 12px 0;
+  border-radius: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.user { background: #28334d; }
+.ai { background: #1d2531; }
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+}
+textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  background: #202633;
+  color: white;
+  border: 1px solid #343d50;
+  border-radius: 10px;
+  padding: 13px;
+  font: inherit;
+}
+button {
+  background: #7187ff;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 17px;
+  font-weight: 600;
+}
+button:active { opacity: .7; }
+footer {
+  color: #778196;
+  font-size: 12px;
+  margin-top: 25px;
+}
+</style>
+</head>
+<body>
+<header>NEXUS <span>AI</span></header>
+<main>
+  <div class="status">PERSONAL AI ASSISTANT · OFFLINE PROTOTYPE</div>
+  <div id="chat">
+    <div class="message ai">
+      Welcome to NEXUS AI.
+
+      Your personal AI assistant is being built.
+      Send a message to test the interface.
+    </div>
+  </div>
+  <div class="controls">
+    <textarea id="input" rows="2"
+      placeholder="Ask NEXUS anything..."></textarea>
+    <button onclick="sendMessage()">Send</button>
+  </div>
+  <footer>Prototype v0.1 · AI connection not yet configured</footer>
+</main>
+<script>
+function sendMessage() {
+  const input = document.getElementById('input');
+  const chat = document.getElementById('chat');
+  const value = input.value.trim();
+  if (!value) return;
+
+  const msg = document.createElement('div');
+  msg.className = 'message user';
+  msg.textContent = value;
+  chat.appendChild(msg);
+
+  input.value = '';
+  chat.scrollTop = chat.scrollHeight;
+}
+</script>
+</body>
+</html>
