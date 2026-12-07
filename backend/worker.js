@@ -1274,8 +1274,11 @@ export default {
           return await handleGoogleAccounts(env);
           
         case "googleTestAccess":
-         return await handleGoogleTokenTest(env, body);
-        
+          return await handleGoogleTokenTest(env, body);
+
+        case "googleDriveList":
+          return await handleGoogleDriveList(env, body);
+          
         case "googleDisconnect":
           return await handleGoogleDisconnect(env, body);
 
