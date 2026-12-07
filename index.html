@@ -897,7 +897,64 @@ textarea::placeholder { color:#718597; }
 <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
 
 
+
 <script>
+/* ==========================================
+   NEXUS CONFIGURATION & AUTHENTICATION
+========================================== */
+
+const WORKER_URL =
+  "https://nexus-ai-backend.namansheelam.workers.dev/";
+
+const TOKEN_KEY = "nexusAccessToken";
+const STORAGE_KEY = "nexusConversations";
+
+function getAccessToken() {
+  let token = sessionStorage.getItem(TOKEN_KEY);
+
+  if (!token) {
+    token = prompt("Enter your NEXUS access token:");
+
+    if (!token || !token.trim()) {
+      throw new Error("Access token is required.");
+    }
+
+    token = token.trim();
+    sessionStorage.setItem(TOKEN_KEY, token);
+  }
+
+  return token;
+}
+
+async function workerRequest(payload) {
+  const token = getAccessToken();
+
+  const response = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (response.status === 401) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    throw new Error(
+      "Unauthorized. Your access token was rejected. Please reload and enter it again."
+    );
+  }
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(
+      error.details || error.error || "Server error: " + response.status
+    );
+  }
+
+  return response;
+}
+
 
 /* ==========================================
    NEXUS LIQUID METAL ANIMATION
@@ -919,258 +976,223 @@ function smoothNoise(t, seed) {
   );
 }
 
-function polygonPoints(w,h,time,radius,sides,energy,layer=0) {
-
+function polygonPoints(w, h, time, radius, sides, energy, layer = 0) {
   const points = [];
 
-  for(let i=0;i<sides;i++) {
-
-    const angle = Math.PI*2*i/sides;
+  for (let i = 0; i < sides; i++) {
+    const angle = Math.PI * 2 * i / sides;
 
     const noise = smoothNoise(
-      time*.8+i*.65+layer*2,
-      morphSeed+i*.9
+      time * .8 + i * .65 + layer * 2,
+      morphSeed + i * .9
     );
 
-    const ripple = Math.sin(
-      time*2.1+i*1.4+layer
-    )*.035;
-
-    const deformation =
-      noise*(.10+energy*.18)+ripple;
-
-    const r = radius*(1+deformation);
+    const ripple = Math.sin(time * 2.1 + i * 1.4 + layer) * .035;
+    const deformation = noise * (.10 + energy * .18) + ripple;
+    const r = radius * (1 + deformation);
 
     points.push({
-      x:w/2+Math.cos(angle)*r,
-      y:h/2+Math.sin(angle)*r
+      x: w / 2 + Math.cos(angle) * r,
+      y: h / 2 + Math.sin(angle) * r
     });
-
   }
 
   return points;
 }
 
-function drawSmoothPolygon(ctx,points) {
-
-  if(points.length<3)return;
+function drawSmoothPolygon(ctx, points) {
+  if (points.length < 3) return;
 
   ctx.beginPath();
 
   const mid = {
-    x:(points[0].x+points[1].x)/2,
-    y:(points[0].y+points[1].y)/2
+    x: (points[0].x + points[1].x) / 2,
+    y: (points[0].y + points[1].y) / 2
   };
 
-  ctx.moveTo(mid.x,mid.y);
+  ctx.moveTo(mid.x, mid.y);
 
-  for(let i=1;i<=points.length;i++) {
-
-    const p = points[i%points.length];
-    const n = points[(i+1)%points.length];
+  for (let i = 1; i <= points.length; i++) {
+    const p = points[i % points.length];
+    const n = points[(i + 1) % points.length];
 
     ctx.quadraticCurveTo(
-      p.x,p.y,
-      (p.x+n.x)/2,
-      (p.y+n.y)/2
+      p.x, p.y,
+      (p.x + n.x) / 2,
+      (p.y + n.y) / 2
     );
-
   }
 
   ctx.closePath();
 }
 
-function drawOneCore(canvas,t,energy) {
-
+function drawOneCore(canvas, t, energy) {
   const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
 
-  if(!rect.width || !rect.height)return;
-
-  const dpr = Math.min(window.devicePixelRatio||1,2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = rect.width;
   const h = rect.height;
 
-  if(
-    canvas.width!==Math.round(w*dpr) ||
-    canvas.height!==Math.round(h*dpr)
+  if (
+    canvas.width !== Math.round(w * dpr) ||
+    canvas.height !== Math.round(h * dpr)
   ) {
-    canvas.width = Math.round(w*dpr);
-    canvas.height = Math.round(h*dpr);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
   }
 
   const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
 
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,w,h);
-
-  const radius = Math.min(w,h)*.34;
+  const radius = Math.min(w, h) * .34;
 
   const glow = ctx.createRadialGradient(
-    w/2,h/2,1,
-    w/2,h/2,radius*2.1
+    w / 2, h / 2, 1,
+    w / 2, h / 2, radius * 2.1
   );
 
-  glow.addColorStop(0,`rgba(27,165,220,${.13+energy*.12})`);
-  glow.addColorStop(.55,"rgba(12,78,120,.05)");
-  glow.addColorStop(1,"rgba(0,0,0,0)");
+  glow.addColorStop(0, `rgba(27,165,220,${.13 + energy * .12})`);
+  glow.addColorStop(.55, "rgba(12,78,120,.05)");
+  glow.addColorStop(1, "rgba(0,0,0,0)");
 
   ctx.fillStyle = glow;
-  ctx.fillRect(0,0,w,h);
+  ctx.fillRect(0, 0, w, h);
 
-  const count = Math.max(12,Math.floor(24+energy*22));
+  const count = Math.max(12, Math.floor(24 + energy * 22));
 
-  for(let i=0;i<count;i++) {
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.399 + t * (.15 + energy * .5);
+    const orbit = radius * (1.1 + .15 * Math.sin(t + i));
 
-    const a = i*2.399+t*(.15+energy*.5);
-    const orbit = radius*(1.1+.15*Math.sin(t+i));
-
-    const x = w/2+Math.cos(a)*orbit;
-    const y = h/2+Math.sin(a)*orbit;
+    const x = w / 2 + Math.cos(a) * orbit;
+    const y = h / 2 + Math.sin(a) * orbit;
 
     ctx.beginPath();
-    ctx.arc(x,y,.65+energy*.7,0,Math.PI*2);
-
+    ctx.arc(x, y, .65 + energy * .7, 0, Math.PI * 2);
     ctx.fillStyle =
-      `rgba(90,220,255,${.12+.3*Math.abs(Math.sin(t*1.8+i))})`;
-
+      `rgba(90,220,255,${.12 + .3 * Math.abs(Math.sin(t * 1.8 + i))})`;
     ctx.fill();
   }
 
   const sides = Math.round(currentSides);
 
   const outer = polygonPoints(
-    w,h,t,radius*1.16,sides+3,energy,2
+    w, h, t, radius * 1.16, sides + 3, energy, 2
   );
 
-  drawSmoothPolygon(ctx,outer);
-
-  ctx.strokeStyle = `rgba(69,210,255,${.2+energy*.3})`;
+  drawSmoothPolygon(ctx, outer);
+  ctx.strokeStyle = `rgba(69,210,255,${.2 + energy * .3})`;
   ctx.lineWidth = .8;
   ctx.shadowColor = "#38cfff";
-  ctx.shadowBlur = 8+energy*12;
+  ctx.shadowBlur = 8 + energy * 12;
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  const pts = polygonPoints(
-    w,h,t,radius,sides,energy,0
-  );
-
-  drawSmoothPolygon(ctx,pts);
+  const pts = polygonPoints(w, h, t, radius, sides, energy, 0);
+  drawSmoothPolygon(ctx, pts);
 
   const metal = ctx.createRadialGradient(
-    w*.39,h*.34,1,
-    w*.53,h*.54,radius*1.4
+    w * .39, h * .34, 1,
+    w * .53, h * .54, radius * 1.4
   );
 
-  metal.addColorStop(0,"#f2ffff");
-  metal.addColorStop(.12,"#8eeaff");
-  metal.addColorStop(.27,"#426c83");
-  metal.addColorStop(.43,"#162e40");
-  metal.addColorStop(.58,"#8bb7c5");
-  metal.addColorStop(.72,"#172b39");
-  metal.addColorStop(.88,"#315a70");
-  metal.addColorStop(1,"#08131e");
+  metal.addColorStop(0, "#f2ffff");
+  metal.addColorStop(.12, "#8eeaff");
+  metal.addColorStop(.27, "#426c83");
+  metal.addColorStop(.43, "#162e40");
+  metal.addColorStop(.58, "#8bb7c5");
+  metal.addColorStop(.72, "#172b39");
+  metal.addColorStop(.88, "#315a70");
+  metal.addColorStop(1, "#08131e");
 
   ctx.fillStyle = metal;
   ctx.shadowColor = "#21b9ed";
-  ctx.shadowBlur = 10+energy*17;
+  ctx.shadowBlur = 10 + energy * 17;
   ctx.fill();
   ctx.shadowBlur = 0;
 
   ctx.save();
-
-  drawSmoothPolygon(ctx,pts);
+  drawSmoothPolygon(ctx, pts);
   ctx.clip();
 
-  const shine = ctx.createLinearGradient(
-    w*.2,h*.1,
-    w*.8,h*.9
-  );
-
-  shine.addColorStop(0,"rgba(255,255,255,.45)");
-  shine.addColorStop(.2,"rgba(110,235,255,.12)");
-  shine.addColorStop(.5,"rgba(0,0,0,.12)");
-  shine.addColorStop(.75,"rgba(80,210,255,.16)");
-  shine.addColorStop(1,"rgba(255,255,255,.3)");
+  const shine = ctx.createLinearGradient(w * .2, h * .1, w * .8, h * .9);
+  shine.addColorStop(0, "rgba(255,255,255,.45)");
+  shine.addColorStop(.2, "rgba(110,235,255,.12)");
+  shine.addColorStop(.5, "rgba(0,0,0,.12)");
+  shine.addColorStop(.75, "rgba(80,210,255,.16)");
+  shine.addColorStop(1, "rgba(255,255,255,.3)");
 
   ctx.fillStyle = shine;
-  ctx.fillRect(0,0,w,h);
+  ctx.fillRect(0, 0, w, h);
 
-  const rx = w*(.5+.23*Math.sin(t*.65));
-  const ry = h*(.5+.2*Math.cos(t*.83));
+  const rx = w * (.5 + .23 * Math.sin(t * .65));
+  const ry = h * (.5 + .2 * Math.cos(t * .83));
 
   const reflection = ctx.createRadialGradient(
-    rx,ry,1,
-    rx,ry,radius*.85
+    rx, ry, 1, rx, ry, radius * .85
   );
 
-  reflection.addColorStop(
-    0,`rgba(190,250,255,${.2+energy*.18})`
-  );
-
-  reflection.addColorStop(.35,"rgba(45,180,220,.1)");
-  reflection.addColorStop(1,"rgba(0,0,0,0)");
+  reflection.addColorStop(0, `rgba(190,250,255,${.2 + energy * .18})`);
+  reflection.addColorStop(.35, "rgba(45,180,220,.1)");
+  reflection.addColorStop(1, "rgba(0,0,0,0)");
 
   ctx.fillStyle = reflection;
-  ctx.fillRect(0,0,w,h);
-
+  ctx.fillRect(0, 0, w, h);
   ctx.restore();
 
   const inner = polygonPoints(
-    w,h,t*1.35,radius*.62,sides+2,energy,4
+    w, h, t * 1.35, radius * .62, sides + 2, energy, 4
   );
 
-  drawSmoothPolygon(ctx,inner);
-
-  ctx.strokeStyle = `rgba(105,230,255,${.18+energy*.32})`;
+  drawSmoothPolygon(ctx, inner);
+  ctx.strokeStyle = `rgba(105,230,255,${.18 + energy * .32})`;
   ctx.lineWidth = .8;
   ctx.shadowColor = "#54dfff";
   ctx.shadowBlur = 6;
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  const nr = radius*(.16+energy*.035);
+  const nr = radius * (.16 + energy * .035);
 
   const nucleus = ctx.createRadialGradient(
-    w/2-2,h/2-2,1,
-    w/2,h/2,nr
+    w / 2 - 2, h / 2 - 2, 1,
+    w / 2, h / 2, nr
   );
 
-  nucleus.addColorStop(0,"#fff");
-  nucleus.addColorStop(.25,"#9df0ff");
-  nucleus.addColorStop(.65,"#1789bd");
-  nucleus.addColorStop(1,"rgba(10,50,80,.1)");
+  nucleus.addColorStop(0, "#fff");
+  nucleus.addColorStop(.25, "#9df0ff");
+  nucleus.addColorStop(.65, "#1789bd");
+  nucleus.addColorStop(1, "rgba(10,50,80,.1)");
 
   ctx.beginPath();
-  ctx.arc(w/2,h/2,nr,0,Math.PI*2);
+  ctx.arc(w / 2, h / 2, nr, 0, Math.PI * 2);
   ctx.fillStyle = nucleus;
   ctx.shadowColor = "#4ce0ff";
-  ctx.shadowBlur = 9+energy*14;
+  ctx.shadowBlur = 9 + energy * 14;
   ctx.fill();
   ctx.shadowBlur = 0;
 }
 
 function animateCores(ms) {
+  const t = ms * .001;
 
-  const t = ms*.001;
-
-  coreEnergy += (targetEnergy-coreEnergy)*.045;
+  coreEnergy += (targetEnergy - coreEnergy) * .045;
   targetEnergy *= .985;
   speechActivity *= .94;
 
-  if(t-lastSideChange>4.5) {
-
-    targetSides = 7+Math.floor(Math.random()*8);
+  if (t - lastSideChange > 4.5) {
+    targetSides = 7 + Math.floor(Math.random() * 8);
     lastSideChange = t;
-
   }
 
-  currentSides += (targetSides-currentSides)*.025;
+  currentSides += (targetSides - currentSides) * .025;
 
-  const energy = Math.min(1,coreEnergy+speechActivity);
+  const energy = Math.min(1, coreEnergy + speechActivity);
 
   document.querySelectorAll(".nexus-core-canvas")
-    .forEach(c=>drawOneCore(c,t,energy));
+    .forEach(c => drawOneCore(c, t, energy));
 
   requestAnimationFrame(animateCores);
 }
@@ -1178,61 +1200,67 @@ function animateCores(ms) {
 requestAnimationFrame(animateCores);
 
 function coreStimulus(amount) {
-
-  targetEnergy = Math.min(1,targetEnergy+amount);
-  speechActivity = Math.min(1,speechActivity+amount*.55);
-
+  targetEnergy = Math.min(1, targetEnergy + amount);
+  speechActivity = Math.min(1, speechActivity + amount * .55);
 }
+
+
+/* ==========================================
+   DOM REFERENCES
+========================================== */
+
+const photoInput = document.getElementById("photoInput");
+const profileModal = document.getElementById("profileModal");
+
+const messageInput = document.getElementById("message");
+const sendButton = document.getElementById("send");
+const chat = document.getElementById("chat");
+const welcome = document.getElementById("welcome");
+
+const attachButton = document.getElementById("attachButton");
+const attachMenu = document.getElementById("attachMenu");
+
+const fileInput = document.getElementById("fileInput");
+const imageInput = document.getElementById("imageInput");
+const cameraInput = document.getElementById("cameraInput");
+
+const attachmentPreviews =
+  document.getElementById("attachmentPreviews");
 
 
 /* ==========================================
    PROFILE SETTINGS
 ========================================== */
 
-const photoInput = document.getElementById("photoInput");
-const profileModal = document.getElementById("profileModal");
-
-let profilePhoto = localStorage.getItem("nexusProfilePhoto")||"";
+let profilePhoto = localStorage.getItem("nexusProfilePhoto") || "";
 
 function renderProfile() {
-
   const sidebar = document.getElementById("sidebarAvatar");
   const preview = document.getElementById("profilePreview");
   const mobile = document.getElementById("mobileProfileButton");
 
-  [sidebar,preview].forEach(el=>{
-
+  [sidebar, preview].forEach(el => {
     el.innerHTML = "";
 
-    if(profilePhoto) {
-
+    if (profilePhoto) {
       const img = document.createElement("img");
       img.src = profilePhoto;
       img.alt = "Profile photo";
       el.appendChild(img);
-
     } else {
-
       el.textContent = "S";
-
     }
-
   });
 
   mobile.innerHTML = "";
 
-  if(profilePhoto) {
-
+  if (profilePhoto) {
     const img = document.createElement("img");
     img.src = profilePhoto;
     mobile.appendChild(img);
-
   } else {
-
     mobile.textContent = "S";
-
   }
-
 }
 
 function openProfile() {
@@ -1245,68 +1273,57 @@ function closeProfile() {
 }
 
 document.getElementById("profileButton")
-  .addEventListener("click",openProfile);
+  .addEventListener("click", openProfile);
 
 document.getElementById("mobileProfileButton")
-  .addEventListener("click",openProfile);
+  .addEventListener("click", openProfile);
 
 document.getElementById("closeProfile")
-  .addEventListener("click",closeProfile);
+  .addEventListener("click", closeProfile);
 
-profileModal.addEventListener("click",e=>{
-  if(e.target===profileModal)closeProfile();
+profileModal.addEventListener("click", e => {
+  if (e.target === profileModal) closeProfile();
 });
 
 document.getElementById("changePhoto")
-  .addEventListener("click",()=>photoInput.click());
+  .addEventListener("click", () => photoInput.click());
 
 document.getElementById("removePhoto")
-  .addEventListener("click",()=>{
-
+  .addEventListener("click", () => {
     profilePhoto = "";
     localStorage.removeItem("nexusProfilePhoto");
     renderProfile();
-
   });
 
-photoInput.addEventListener("change",()=>{
-
+photoInput.addEventListener("change", () => {
   const file = photoInput.files[0];
+  if (!file) return;
 
-  if(!file)return;
-
-  if(!file.type.startsWith("image/")) {
+  if (!file.type.startsWith("image/")) {
     alert("Please choose an image file.");
     return;
   }
 
-  if(file.size>5*1024*1024) {
+  if (file.size > 5 * 1024 * 1024) {
     alert("Please choose an image smaller than 5 MB.");
-    photoInput.value="";
+    photoInput.value = "";
     return;
   }
 
   const reader = new FileReader();
 
-  reader.onload = ()=>{
-
+  reader.onload = () => {
     try {
-
       profilePhoto = reader.result;
-      localStorage.setItem("nexusProfilePhoto",profilePhoto);
+      localStorage.setItem("nexusProfilePhoto", profilePhoto);
       renderProfile();
-
-    } catch(error) {
-
+    } catch (error) {
       alert("Unable to save this photo. Try a smaller image.");
-
     }
-
   };
 
   reader.readAsDataURL(file);
-  photoInput.value="";
-
+  photoInput.value = "";
 });
 
 renderProfile();
@@ -1316,629 +1333,476 @@ renderProfile();
    ATTACHMENT MENU
 ========================================== */
 
-const attachButton = document.getElementById("attachButton");
-const attachMenu = document.getElementById("attachMenu");
-
-const fileInput = document.getElementById("fileInput");
-const imageInput = document.getElementById("imageInput");
-const cameraInput = document.getElementById("cameraInput");
-
-const attachmentPreviews =
-  document.getElementById("attachmentPreviews");
-
 let selectedAttachments = [];
 
-attachButton.addEventListener("click",e=>{
-
+attachButton.addEventListener("click", e => {
   e.stopPropagation();
   attachMenu.classList.toggle("open");
-
 });
 
-document.addEventListener("click",e=>{
-
-  if(!e.target.closest(".attach-wrap")) {
+document.addEventListener("click", e => {
+  if (!e.target.closest(".attach-wrap")) {
     attachMenu.classList.remove("open");
   }
-
 });
 
 document.getElementById("chooseFiles")
-  .addEventListener("click",()=>fileInput.click());
+  .addEventListener("click", () => fileInput.click());
 
 document.getElementById("choosePhotos")
-  .addEventListener("click",()=>imageInput.click());
+  .addEventListener("click", () => imageInput.click());
 
 document.getElementById("takePhoto")
-  .addEventListener("click",()=>cameraInput.click());
+  .addEventListener("click", () => cameraInput.click());
 
 function addAttachments(files) {
-
-  for(const file of files) {
-
-    if(selectedAttachments.length>=10) {
+  for (const file of files) {
+    if (selectedAttachments.length >= 10) {
       alert("Maximum 10 attachments at a time.");
       break;
     }
 
-    if(file.size>15*1024*1024) {
-      alert(file.name+" is larger than 15 MB.");
+    if (file.size > 15 * 1024 * 1024) {
+      alert(file.name + " is larger than 15 MB.");
       continue;
     }
 
     selectedAttachments.push(file);
-
   }
 
   renderAttachments();
-
 }
 
 function renderAttachments() {
-
   attachmentPreviews.innerHTML = "";
 
-  selectedAttachments.forEach((file,index)=>{
-
+  selectedAttachments.forEach((file, index) => {
     const chip = document.createElement("div");
     chip.className = "attachment-chip";
 
     const name = document.createElement("span");
-    name.textContent = "📎 "+file.name;
+    name.textContent = "📎 " + file.name;
 
     const remove = document.createElement("button");
     remove.textContent = "×";
-    remove.setAttribute("aria-label","Remove attachment");
+    remove.setAttribute("aria-label", "Remove attachment");
 
-    remove.addEventListener("click",()=>{
-
-      selectedAttachments.splice(index,1);
+    remove.addEventListener("click", () => {
+      selectedAttachments.splice(index, 1);
       renderAttachments();
-
     });
 
-    chip.append(name,remove);
+    chip.append(name, remove);
     attachmentPreviews.appendChild(chip);
-
   });
-
 }
 
-fileInput.addEventListener("change",()=>{
+fileInput.addEventListener("change", () => {
   addAttachments(fileInput.files);
-  fileInput.value="";
+  fileInput.value = "";
 });
 
-imageInput.addEventListener("change",()=>{
+imageInput.addEventListener("change", () => {
   addAttachments(imageInput.files);
-  imageInput.value="";
+  imageInput.value = "";
 });
 
-cameraInput.addEventListener("change",()=>{
+cameraInput.addEventListener("change", () => {
   addAttachments(cameraInput.files);
-  cameraInput.value="";
+  cameraInput.value = "";
 });
 
 
 /* ==========================================
-   CONVERSATION HISTORY
-   Local browser storage for this first version.
+   LOCAL CONVERSATION HISTORY
 ========================================== */
-
-const STORAGE_KEY = "nexusConversations";
 
 let conversations = [];
 
 try {
-
-  conversations = JSON.parse(
-    localStorage.getItem(STORAGE_KEY)||"[]"
-  );
-
-  if(!Array.isArray(conversations))conversations=[];
-
-} catch(error) {
-
-  conversations=[];
-
+  conversations = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  if (!Array.isArray(conversations)) conversations = [];
+} catch (error) {
+  conversations = [];
 }
 
 let currentConversationId = null;
+let busy = false;
 
 function saveConversations() {
-
   try {
-
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(conversations)
-    );
-
-  } catch(error) {
-
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+  } catch (error) {
     alert("Conversation storage is full. Consider deleting older conversations.");
-
   }
-
 }
 
 function createConversation() {
-
   const conversation = {
-    id:Date.now().toString(),
-    title:"New conversation",
-    messages:[],
-    updatedAt:Date.now()
+    id: "nexus-" + crypto.randomUUID(),
+    title: "New conversation",
+    messages: [],
+    updatedAt: Date.now()
   };
 
   conversations.unshift(conversation);
-
   currentConversationId = conversation.id;
 
   saveConversations();
   renderHistory();
 
   return conversation;
-
 }
 
 function getCurrentConversation() {
-
-  return conversations.find(
-    c=>c.id===currentConversationId
-  );
-
+  return conversations.find(c => c.id === currentConversationId);
 }
 
 function updateConversationTitle(conversation) {
-
-  if(conversation.messages.length===1) {
-
+  if (conversation.messages.length === 1) {
     const firstMessage = conversation.messages[0].text;
 
     conversation.title =
-      firstMessage.length>35
-        ? firstMessage.slice(0,35)+"…"
+      firstMessage.length > 35
+        ? firstMessage.slice(0, 35) + "…"
         : firstMessage;
-
   }
 
   conversation.updatedAt = Date.now();
-
 }
 
-function saveMessage(role,text) {
-
+function saveMessage(role, text) {
   const conversation = getCurrentConversation();
-
-  if(!conversation)return;
+  if (!conversation) return;
 
   conversation.messages.push({
     role,
     text,
-    timestamp:Date.now()
+    timestamp: Date.now()
   });
 
   updateConversationTitle(conversation);
-
   saveConversations();
   renderHistory();
-
 }
 
 function renderHistory() {
-
   const list = document.getElementById("historyList");
+  list.innerHTML = "";
 
-  list.innerHTML="";
-
-  if(!conversations.length) {
-
+  if (!conversations.length) {
     const empty = document.createElement("div");
-    empty.className="history-empty";
-    empty.textContent="Your conversations will appear here.";
+    empty.className = "history-empty";
+    empty.textContent = "Your conversations will appear here.";
     list.appendChild(empty);
     return;
-
   }
 
   conversations
-    .sort((a,b)=>b.updatedAt-a.updatedAt)
-    .forEach(conversation=>{
-
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .forEach(conversation => {
       const row = document.createElement("div");
-      row.className="history-item"+
-        (conversation.id===currentConversationId?" active":"");
+
+      row.className = "history-item" +
+        (conversation.id === currentConversationId ? " active" : "");
 
       const title = document.createElement("button");
-      title.className="history-title";
-      title.textContent="◌  "+conversation.title;
-      title.title=conversation.title;
+      title.className = "history-title";
+      title.textContent = "◌  " + conversation.title;
+      title.title = conversation.title;
 
-      title.addEventListener("click",()=>{
+      title.addEventListener("click", () => {
         openConversation(conversation.id);
       });
 
       const remove = document.createElement("button");
-      remove.className="delete-chat";
-      remove.textContent="×";
-      remove.title="Delete conversation";
+      remove.className = "delete-chat";
+      remove.textContent = "×";
+      remove.title = "Delete conversation";
 
-      remove.addEventListener("click",e=>{
-
+      remove.addEventListener("click", async e => {
         e.stopPropagation();
 
-        if(!confirm("Delete this conversation?"))return;
+        if (!confirm("Delete this conversation?")) return;
 
         conversations = conversations.filter(
-          c=>c.id!==conversation.id
+          c => c.id !== conversation.id
         );
 
-        if(currentConversationId===conversation.id) {
-          currentConversationId=null;
-          chat.innerHTML="";
-          welcome.style.display="block";
+        if (currentConversationId === conversation.id) {
+          currentConversationId = null;
+          chat.innerHTML = "";
+          welcome.style.display = "block";
         }
 
         saveConversations();
         renderHistory();
 
+        // Delete the corresponding cloud conversation too.
+        try {
+          await workerRequest({
+            action: "delete",
+            conversationId: conversation.id
+          });
+        } catch (error) {
+          console.error("Cloud deletion failed:", error.message);
+        }
       });
 
-      row.append(title,remove);
+      row.append(title, remove);
       list.appendChild(row);
-
     });
-
 }
 
 function openConversation(id) {
+  const conversation = conversations.find(c => c.id === id);
+  if (!conversation) return;
 
-  const conversation = conversations.find(c=>c.id===id);
+  currentConversationId = id;
+  chat.innerHTML = "";
+  welcome.style.display = "none";
 
-  if(!conversation)return;
-
-  currentConversationId=id;
-
-  chat.innerHTML="";
-  welcome.style.display="none";
-
-  conversation.messages.forEach(message=>{
-
-    addMessage(message.text,message.role,false);
-
+  conversation.messages.forEach(message => {
+    addMessage(message.text, message.role, false);
   });
 
   renderHistory();
-
   requestAnimationFrame(scrollChatToBottom);
-
 }
 
 function newConversation() {
+  if (busy) return;
 
-  if(busy)return;
+  currentConversationId = null;
+  chat.innerHTML = "";
+  welcome.style.display = "block";
 
-  currentConversationId=null;
-  chat.innerHTML="";
-  welcome.style.display="block";
-
-  selectedAttachments=[];
+  selectedAttachments = [];
   renderAttachments();
-
   renderHistory();
 
   coreStimulus(.3);
   messageInput.focus();
-
 }
-
-renderHistory();
 
 
 /* ==========================================
-   NEXUS CHAT ENGINE
+   CHAT DISPLAY
 ========================================== */
 
-const WORKER_URL =
-  "https://nexus-ai-backend.namansheelam.workers.dev/";
-
-const messageInput = document.getElementById("message");
-const sendButton = document.getElementById("send");
-const chat = document.getElementById("chat");
-const welcome = document.getElementById("welcome");
-
-let busy = false;
-
 function scrollChatToBottom() {
-
-  chat.scrollTop=chat.scrollHeight;
-
+  chat.scrollTop = chat.scrollHeight;
 }
 
-function addMessage(text,type,save=true) {
-
+function addMessage(text, type, save = true) {
   const row = document.createElement("div");
 
-  row.className =
-    "message-row "+
-    (type==="user"?"user-row":"assistant-row");
+  row.className = "message-row " +
+    (type === "user" ? "user-row" : "assistant-row");
 
-  if(type==="assistant") {
-
+  if (type === "assistant") {
     const avatar = document.createElement("div");
-    avatar.className="message-avatar ai-avatar";
+    avatar.className = "message-avatar ai-avatar";
 
     const canvas = document.createElement("canvas");
-    canvas.className="nexus-core-canvas";
-    canvas.setAttribute("aria-label","Animated NEXUS avatar");
+    canvas.className = "nexus-core-canvas";
+    canvas.setAttribute("aria-label", "Animated NEXUS avatar");
 
     avatar.appendChild(canvas);
     row.appendChild(avatar);
-
-  } else {
-
-    const bubble = document.createElement("div");
-    bubble.className="message user";
-
-    const body = document.createElement("div");
-    body.textContent=text;
-
-    bubble.appendChild(body);
-
-    const avatar = document.createElement("div");
-    avatar.className="message-avatar user-avatar";
-
-    if(profilePhoto) {
-
-      const img = document.createElement("img");
-      img.src=profilePhoto;
-      img.alt="Your profile";
-      avatar.appendChild(img);
-
-    } else {
-
-      avatar.textContent="S";
-
-    }
-
-    row.append(bubble,avatar);
-    chat.appendChild(row);
-
-    if(save)saveMessage("user",text);
-
-    scrollChatToBottom();
-
-    return body;
-
   }
 
   const bubble = document.createElement("div");
-  bubble.className="message assistant";
+  bubble.className = "message " +
+    (type === "user" ? "user" : "assistant");
 
-  const label = document.createElement("div");
-  label.className="assistant-label";
-  label.textContent="NEXUS";
+  if (type === "assistant") {
+    const label = document.createElement("div");
+    label.className = "assistant-label";
+    label.textContent = "NEXUS";
+    bubble.appendChild(label);
+  }
 
   const body = document.createElement("div");
-  body.textContent=text;
+  body.textContent = text;
+  bubble.appendChild(body);
 
-  bubble.append(label,body);
-  row.appendChild(bubble);
+  if (type === "user") {
+    const avatar = document.createElement("div");
+    avatar.className = "message-avatar user-avatar";
+
+    if (profilePhoto) {
+      const img = document.createElement("img");
+      img.src = profilePhoto;
+      img.alt = "Your profile";
+      avatar.appendChild(img);
+    } else {
+      avatar.textContent = "S";
+    }
+
+    row.append(bubble, avatar);
+  } else {
+    row.appendChild(bubble);
+  }
 
   chat.appendChild(row);
 
-  if(save)saveMessage("assistant",text);
+  if (save) saveMessage(type, text);
 
   scrollChatToBottom();
-
   return body;
-
 }
 
 
 /* ==========================================
-   SEND MESSAGE
+   SEND MESSAGE — CLOUD CONNECTED
 ========================================== */
 
 async function sendMessage() {
-
   const message = messageInput.value.trim();
 
-  if(!message || busy)return;
+  if (!message || busy) return;
 
-  if(selectedAttachments.length) {
-
+  if (selectedAttachments.length) {
     alert(
-      "Attachments are currently selectable and previewable, Sir, but document and image analysis has not yet been connected to the AI backend. Your message will be sent without the attachments."
+      "Attachments can be selected and previewed, Sir, but document and image analysis has not yet been connected to the backend. Remove the attachments before sending this message."
     );
-
     return;
-
   }
 
-  if(!currentConversationId) {
+  if (!currentConversationId) {
     createConversation();
   }
 
-  busy=true;
-  sendButton.disabled=true;
+  busy = true;
+  sendButton.disabled = true;
 
-  welcome.style.display="none";
-
+  welcome.style.display = "none";
   coreStimulus(.9);
 
-  addMessage(message,"user");
+  addMessage(message, "user");
 
-  messageInput.value="";
-  messageInput.style.height="27px";
+  messageInput.value = "";
+  messageInput.style.height = "27px";
 
   const responseBody =
-    addMessage("One moment, Sir...","assistant",false);
+    addMessage("One moment, Sir...", "assistant", false);
 
   responseBody.classList.add("thinking");
 
   try {
-
-    const response = await fetch(WORKER_URL,{
-
-      method:"POST",
-
-      headers:{
-        "Content-Type":"application/json"
-      },
-
-      body:JSON.stringify({message})
-
+    const response = await workerRequest({
+      action: "chat",
+      message: message,
+      conversationId: currentConversationId
     });
 
-    if(!response.ok) {
-
-      const errorData =
-        await response.json().catch(()=>({}));
-
-      throw new Error(
-        errorData.details ||
-        errorData.error ||
-        "Server returned status "+response.status
-      );
-
-    }
-
-    if(!response.body) {
+    if (!response.body) {
       throw new Error("Streaming response unavailable.");
     }
 
-    responseBody.textContent="";
+    responseBody.textContent = "";
     responseBody.classList.remove("thinking");
 
-    const reader=response.body.getReader();
-    const decoder=new TextDecoder();
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
 
-    let buffer="";
-    let receivedText="";
+    let buffer = "";
+    let receivedText = "";
 
-    while(true) {
+    while (true) {
+      const { value, done } = await reader.read();
 
-      const {value,done}=await reader.read();
-
-      buffer+=decoder.decode(
-        value||new Uint8Array(),
-        {stream:!done}
+      buffer += decoder.decode(
+        value || new Uint8Array(),
+        { stream: !done }
       );
 
-      const events=buffer.split("\n\n");
-      buffer=events.pop()||"";
+      const events = buffer.split("\n\n");
+      buffer = events.pop() || "";
 
-      for(const event of events) {
+      for (const event of events) {
+        for (const line of event.split("\n")) {
+          if (!line.startsWith("data:")) continue;
 
-        for(const line of event.split("\n")) {
+          const payload = line.slice(5).trim();
 
-          if(!line.startsWith("data:"))continue;
-
-          const payload=line.slice(5).trim();
-
-          if(!payload || payload==="[DONE]")continue;
+          if (!payload || payload === "[DONE]") continue;
 
           try {
+            const data = JSON.parse(payload);
 
-            const data=JSON.parse(payload);
-
-            if(
-              data.event_type==="step.delta" &&
-              data.delta?.type==="text"
+            if (
+              data.event_type === "step.delta" &&
+              data.delta?.type === "text"
             ) {
+              const chunk = data.delta.text || "";
 
-              const chunk=data.delta.text||"";
-
-              receivedText+=chunk;
-
-              responseBody.textContent=receivedText;
+              receivedText += chunk;
+              responseBody.textContent = receivedText;
 
               coreStimulus(
-                Math.min(.25,.035+chunk.length*.012)
+                Math.min(.25, .035 + chunk.length * .012)
               );
 
               scrollChatToBottom();
-
             }
-
-          } catch(error) {
-
-            // Ignore non-JSON stream events.
-
+          } catch (error) {
+            // Ignore malformed stream events.
           }
-
         }
-
       }
 
-      if(done)break;
-
+      if (done) break;
     }
 
-    if(!receivedText) {
-
+    if (!receivedText) {
       responseBody.textContent =
         "I didn't receive a text response, Sir. Please try again.";
-
     }
 
-    saveMessage("assistant",responseBody.textContent);
-
+    saveMessage("assistant", responseBody.textContent);
     coreStimulus(.35);
 
-  } catch(error) {
-
+  } catch (error) {
     responseBody.classList.remove("thinking");
 
-    responseBody.textContent =
-      "Connection error: "+error.message;
+    responseBody.textContent = "Connection error: " + error.message;
 
-    saveMessage("assistant",responseBody.textContent);
-
+    saveMessage("assistant", responseBody.textContent);
     coreStimulus(.8);
 
   } finally {
-
-    busy=false;
-    sendButton.disabled=false;
+    busy = false;
+    sendButton.disabled = false;
     messageInput.focus();
-
   }
-
 }
 
 
 /* ==========================================
-   EVENT LISTENERS
+   EVENT LISTENERS & INITIALIZATION
 ========================================== */
 
-sendButton.addEventListener("click",sendMessage);
+sendButton.addEventListener("click", sendMessage);
 
-messageInput.addEventListener("keydown",event=>{
-
-  if(event.key==="Enter" && !event.shiftKey) {
-
+messageInput.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
     sendMessage();
-
   }
-
 });
 
-messageInput.addEventListener("input",()=>{
-
-  messageInput.style.height="27px";
-
+messageInput.addEventListener("input", () => {
+  messageInput.style.height = "27px";
   messageInput.style.height =
-    Math.min(messageInput.scrollHeight,120)+"px";
-
+    Math.min(messageInput.scrollHeight, 120) + "px";
 });
 
 document.getElementById("newChat")
-  .addEventListener("click",newConversation);
+  .addEventListener("click", newConversation);
 
+renderHistory();
 </script>
 
 </body>
