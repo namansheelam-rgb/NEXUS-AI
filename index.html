@@ -1511,6 +1511,52 @@ container.appendChild(row);
     container.appendChild(errorElement);
   }
 }
+  
+/* FILES WORKSPACE — GOOGLE ACCOUNT OPTIONS */
+
+async function loadDriveAccountOptions() {
+  const select = document.getElementById("driveAccountSelect");
+  const previousValue = select.value;
+
+  select.innerHTML =
+    '<option value="">Select Google account</option>';
+
+  try {
+    const response = await workerRequest({
+      action: "googleAccounts"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Unable to load accounts.");
+    }
+
+    if (!Array.isArray(data.accounts)) {
+      throw new Error("Invalid account response.");
+    }
+
+    data.accounts.forEach(account => {
+      const option = document.createElement("option");
+      option.value = account.account_email;
+      option.textContent = account.account_email;
+      select.appendChild(option);
+    });
+
+    if (data.accounts.some(
+      account => account.account_email === previousValue
+    )) {
+      select.value = previousValue;
+    } else if (data.accounts.length > 0) {
+      select.value = data.accounts[0].account_email;
+    }
+
+  } catch (error) {
+    console.error("Drive account loading failed:", error);
+    select.innerHTML =
+      '<option value="">Unable to load accounts</option>';
+  }
+}
 
 /* GOOGLE OAUTH CONNECTION */
 
@@ -2134,7 +2180,11 @@ messageInput.addEventListener("input", () => {
 document.getElementById("newChat")
   .addEventListener("click", newConversation);
   
-filesButton.addEventListener("click", showFilesView);
+filesButton.addEventListener("click", () => {
+  showFilesView();
+  loadDriveAccountOptions();
+});
+  
 renderHistory();
 </script>
 
