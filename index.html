@@ -846,7 +846,35 @@ textarea::placeholder { color:#718597; }
       </div>
 
       <div class="chat" id="chat"></div>
+<!-- FILES WORKSPACE -->
+<div class="files-workspace" id="filesWorkspace" hidden>
 
+  <div class="files-header">
+    <div>
+      <h2>My Files</h2>
+      <p>Manage your NEXUS cloud storage.</p>
+    </div>
+
+    <button id="refreshDriveFiles">↻ Refresh</button>
+  </div>
+
+  <div class="files-toolbar">
+    <select id="driveAccountSelect">
+      <option value="">Select Google account</option>
+    </select>
+
+    <input
+      type="search"
+      id="driveFileSearch"
+      placeholder="Search files..."
+    >
+  </div>
+
+  <div id="driveFileList" aria-live="polite">
+    <p>Select a Google account to browse its files.</p>
+  </div>
+
+</div>
     </section>
 
     <footer class="input-area">
