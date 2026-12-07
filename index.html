@@ -342,7 +342,7 @@ button { cursor:pointer; }
   letter-spacing:.5px;
 }
 
-/* CHAT WINDOW: THE ONLY SCROLLABLE AREA */
+/* CHAT WINDOW */
 
 .content {
   flex:1;
@@ -460,7 +460,7 @@ button { cursor:pointer; }
   font-style:italic;
 }
 
-/* FIXED MESSAGE COMPOSER */
+/* MESSAGE COMPOSER */
 
 .input-area {
   flex-shrink:0;
@@ -631,7 +631,9 @@ textarea::placeholder { color:#718597; }
 .profile-modal-backdrop.open { display:flex; }
 
 .profile-modal {
-  width:min(360px,100%);
+  width:min(390px,100%);
+  max-height:90dvh;
+  overflow-y:auto;
   background:#0c1722;
   border:1px solid #28506a;
   border-radius:18px;
@@ -690,6 +692,49 @@ textarea::placeholder { color:#718597; }
 }
 
 .modal-actions button.remove { color:#ffb0b0; }
+
+.modal-actions button:disabled {
+  opacity:.55;
+  cursor:wait;
+}
+
+.google-drive-heading {
+  font-size:10px;
+  color:var(--cyan);
+  letter-spacing:1.5px;
+  margin:20px 0 9px;
+}
+
+.google-account {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:10px;
+  margin-bottom:7px;
+  background:#122333;
+  border:1px solid var(--border);
+  border-radius:9px;
+  font-size:11px;
+  overflow-wrap:anywhere;
+}
+
+.google-account-status {
+  color:#7de6b5;
+  white-space:nowrap;
+}
+
+.google-account-empty {
+  color:var(--muted);
+  font-size:11px;
+  padding:8px 2px;
+}
+
+.google-account-error {
+  color:#ffaaaa;
+  font-size:11px;
+  padding:8px 2px;
+}
 
 .modal-close {
   margin-top:12px;
@@ -880,6 +925,18 @@ textarea::placeholder { color:#718597; }
       </button>
     </div>
 
+    <div class="google-drive-heading">GOOGLE DRIVE ACCOUNTS</div>
+
+    <div id="googleDriveAccounts" aria-live="polite">
+      <div class="google-account-empty">Accounts have not been loaded.</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="primary" id="connectGoogleDrive">
+        Connect Google Drive
+      </button>
+    </div>
+
     <button class="modal-close" id="closeProfile">
       Close
     </button>
@@ -889,14 +946,9 @@ textarea::placeholder { color:#718597; }
 </div>
 
 <input type="file" id="photoInput" accept="image/*" hidden>
-
 <input type="file" id="fileInput" multiple hidden>
-
 <input type="file" id="imageInput" accept="image/*" multiple hidden>
-
 <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
-
-
 
 <script>
 /* ==========================================
@@ -1263,9 +1315,89 @@ function renderProfile() {
   }
 }
 
+/* GOOGLE DRIVE ACCOUNT LIST */
+
+async function loadGoogleAccounts() {
+  const container = document.getElementById("googleDriveAccounts");
+
+  container.textContent = "Loading connected accounts...";
+
+  try {
+    const response = await workerRequest({
+      action: "googleAccounts"
+    });
+
+    const data = await response.json();
+
+    container.innerHTML = "";
+
+    if (!Array.isArray(data.accounts) || data.accounts.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "google-account-empty";
+      empty.textContent = "No Google accounts connected yet.";
+      container.appendChild(empty);
+      return;
+    }
+
+    data.accounts.forEach(account => {
+      const row = document.createElement("div");
+      row.className = "google-account";
+
+      const email = document.createElement("span");
+      email.textContent = account.account_email;
+
+      const status = document.createElement("span");
+      status.className = "google-account-status";
+      status.textContent = "Connected";
+
+      row.append(email, status);
+      container.appendChild(row);
+    });
+
+  } catch (error) {
+    container.innerHTML = "";
+
+    const errorElement = document.createElement("div");
+    errorElement.className = "google-account-error";
+    errorElement.textContent = "Unable to load accounts: " + error.message;
+
+    container.appendChild(errorElement);
+  }
+}
+
+/* GOOGLE OAUTH CONNECTION */
+
+document.getElementById("connectGoogleDrive")
+  .addEventListener("click", async () => {
+    const button = document.getElementById("connectGoogleDrive");
+
+    button.disabled = true;
+    button.textContent = "Connecting...";
+
+    try {
+      const response = await workerRequest({
+        action: "googleAuthStart"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.authorizationUrl) {
+        throw new Error(data.error || "Google authorization URL unavailable.");
+      }
+
+      window.location.assign(data.authorizationUrl);
+
+    } catch (error) {
+      alert("Google connection failed: " + error.message);
+      button.disabled = false;
+      button.textContent = "Connect Google Drive";
+    }
+  });
+
 function openProfile() {
   renderProfile();
   profileModal.classList.add("open");
+  loadGoogleAccounts();
 }
 
 function closeProfile() {
@@ -1327,6 +1459,46 @@ photoInput.addEventListener("change", () => {
 });
 
 renderProfile();
+
+
+/* ==========================================
+   GOOGLE OAUTH CALLBACK HANDLING
+========================================== */
+
+function handleGoogleCallbackResult() {
+  const url = new URL(window.location.href);
+  const status = url.searchParams.get("google");
+  const account = url.searchParams.get("account");
+
+  if (!status) return;
+
+  if (status === "connected") {
+    alert(
+      "Google account connected successfully:\n" +
+      (account || "Google account")
+    );
+  } else if (status === "error") {
+    alert(
+      "Google account connection failed. Check the Worker logs for details."
+    );
+  }
+
+  // Remove OAuth parameters from the browser address bar.
+  url.searchParams.delete("google");
+  url.searchParams.delete("account");
+
+  window.history.replaceState(
+    {},
+    document.title,
+    url.pathname + url.search + url.hash
+  );
+
+  if (status === "connected") {
+    loadGoogleAccounts();
+  }
+}
+
+handleGoogleCallbackResult();
 
 
 /* ==========================================
@@ -1538,7 +1710,6 @@ function renderHistory() {
         saveConversations();
         renderHistory();
 
-        // Delete the corresponding cloud conversation too.
         try {
           await workerRequest({
             action: "delete",
