@@ -257,6 +257,60 @@ async function handleGoogleTokenTest(env, body) {
   });
 }
 
+async function handleGoogleDriveList(env, body) {
+  const email =
+    typeof body.email === "string"
+      ? body.email.toLowerCase().trim()
+      : "";
+
+  if (!email) {
+    return json({
+      error: "Google account email is required."
+    }, 400);
+  }
+
+  const accessToken = await getGoogleAccessToken(env, email);
+
+  const url = new URL(
+    "https://www.googleapis.com/drive/v3/files"
+  );
+
+  url.searchParams.set("pageSize", "50");
+  url.searchParams.set("orderBy", "modifiedTime desc");
+  url.searchParams.set("q", "trashed = false");
+  url.searchParams.set(
+    "fields",
+    "nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,thumbnailLink)"
+  );
+
+  if (typeof body.pageToken === "string" && body.pageToken) {
+    url.searchParams.set("pageToken", body.pageToken);
+  }
+
+  const response = await fetch(url.toString(), {
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    }
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    console.error("Google Drive list failed:", data);
+
+    return json({
+      error: data.error?.message || "Google Drive listing failed."
+    }, response.status);
+  }
+
+  return json({
+    success: true,
+    account: email,
+    files: data.files || [],
+    nextPageToken: data.nextPageToken || null
+  });
+}
+
 function redirectToFrontend(status, email = "") {
   const url = new URL(FRONTEND_URL);
 
