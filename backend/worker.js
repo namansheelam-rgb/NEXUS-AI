@@ -178,6 +178,76 @@ async function decryptRefreshToken(cipher, iv, env) {
   return new TextDecoder().decode(decrypted);
 }
 
+async function getGoogleAccessToken(env, email) {
+  await ensureGoogleTables(env);
+
+  const account = await env.DB.prepare(`
+    SELECT refresh_token_cipher, refresh_token_iv
+    FROM google_accounts
+    WHERE account_email = ? AND user_id = ?
+  `).bind(email.toLowerCase().trim(), OWNER_ID).first();
+
+  if (!account) {
+    throw new Error("Google account is not connected.");
+  }
+
+  const refreshToken = await decryptRefreshToken(
+    account.refresh_token_cipher,
+    account.refresh_token_iv,
+    env
+  );
+
+  const response = await fetch(
+    "https://oauth2.googleapis.com/token",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: new URLSearchParams({
+        client_id: env.GOOGLE_CLIENT_ID.trim(),
+        client_secret: env.GOOGLE_CLIENT_SECRET.trim(),
+        refresh_token: refreshToken,
+        grant_type: "refresh_token"
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok || !data.access_token) {
+    console.error("Google token refresh failed:", data);
+    throw new Error(
+      data.error_description || data.error || "Google token refresh failed."
+    );
+  }
+
+  return data.access_token;
+}
+
+async function handleGoogleTokenTest(env, body) {
+  const email =
+    typeof body.email === "string"
+      ? body.email.toLowerCase().trim()
+      : "";
+
+  if (!email) {
+    return json({ error: "Google account email is required." }, 400);
+  }
+
+  const accessToken = await getGoogleAccessToken(env, email);
+
+  if (!accessToken) {
+    return json({ error: "Access token unavailable." }, 500);
+  }
+
+  return json({
+    success: true,
+    message: "Google token decrypted and refreshed successfully.",
+    account: email
+  });
+}
+
 function redirectToFrontend(status, email = "") {
   const url = new URL(FRONTEND_URL);
 
@@ -1139,7 +1209,10 @@ export default {
 
         case "googleAccounts":
           return await handleGoogleAccounts(env);
-
+          
+        case "googleTestAccess":
+         return await handleGoogleTokenTest(env, body);
+        
         case "googleDisconnect":
           return await handleGoogleDisconnect(env, body);
 
