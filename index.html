@@ -1382,8 +1382,9 @@ testButton.addEventListener("click", async () => {
 
 row.append(email, status, testButton);
 container.appendChild(row);
+});
 
-  } catch (error) {
+} catch (error) {
     container.innerHTML = "";
 
     const errorElement = document.createElement("div");
