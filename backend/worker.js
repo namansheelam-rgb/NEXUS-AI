@@ -1,7 +1,14 @@
-// NEXUS GitHub deployment test
+
 const ALLOWED_ORIGIN = "https://namansheelam-rgb.github.io";
+const FRONTEND_URL = "https://namansheelam-rgb.github.io/NEXUS-AI/";
 const OWNER_ID = "nexus-owner-v1";
 const MAX_MESSAGE_LENGTH = 10000;
+
+const GOOGLE_SCOPES = [
+  "openid",
+  "email",
+  "https://www.googleapis.com/auth/drive.file"
+].join(" ");
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
@@ -59,6 +66,381 @@ async function authenticate(request, env) {
     constantTimeEqual(supplied, env.NEXUS_ACCESS_TOKEN.trim())
   );
 }
+
+/* =========================================================
+   GOOGLE OAUTH AND ENCRYPTION
+========================================================= */
+
+async function ensureGoogleTables(env) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS google_oauth_states (
+      state TEXT PRIMARY KEY,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    )
+  `).run();
+
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS google_accounts (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      account_email TEXT NOT NULL UNIQUE,
+      refresh_token_cipher TEXT NOT NULL,
+      refresh_token_iv TEXT NOT NULL,
+      scopes TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+
+  await env.DB.prepare(`
+    CREATE INDEX IF NOT EXISTS idx_google_accounts_user
+    ON google_accounts(user_id)
+  `).run();
+}
+
+function base64Encode(bytes) {
+  let binary = "";
+
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+
+  return btoa(binary);
+}
+
+function base64Decode(value) {
+  const binary = atob(value);
+
+  return Uint8Array.from(
+    binary,
+    character => character.charCodeAt(0)
+  );
+}
+
+function base64UrlEncode(bytes) {
+  return base64Encode(bytes)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+async function getEncryptionKey(env) {
+  if (!env.GOOGLE_TOKEN_ENCRYPTION_KEY) {
+    throw new Error("Google token encryption key is not configured.");
+  }
+
+  const encoder = new TextEncoder();
+
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    encoder.encode(env.GOOGLE_TOKEN_ENCRYPTION_KEY)
+  );
+
+  return crypto.subtle.importKey(
+    "raw",
+    digest,
+    { name: "AES-GCM" },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function encryptRefreshToken(token, env) {
+  const key = await getEncryptionKey(env);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encoder = new TextEncoder();
+
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encoder.encode(token)
+  );
+
+  return {
+    cipher: base64UrlEncode(new Uint8Array(encrypted)),
+    iv: base64UrlEncode(iv)
+  };
+}
+
+async function decryptRefreshToken(cipher, iv, env) {
+  const key = await getEncryptionKey(env);
+
+  const decrypted = await crypto.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: base64Decode(iv)
+    },
+    key,
+    base64Decode(cipher)
+  );
+
+  return new TextDecoder().decode(decrypted);
+}
+
+function redirectToFrontend(status, email = "") {
+  const url = new URL(FRONTEND_URL);
+
+  url.searchParams.set("google", status);
+
+  if (email) {
+    url.searchParams.set("account", email);
+  }
+
+  return Response.redirect(url.toString(), 302);
+}
+
+async function handleGoogleAuthStart(env) {
+  if (
+    !env.GOOGLE_CLIENT_ID ||
+    !env.GOOGLE_REDIRECT_URI ||
+    !env.GOOGLE_CLIENT_SECRET
+  ) {
+    return json({
+      error: "Google OAuth credentials are not configured."
+    }, 500);
+  }
+
+  await ensureGoogleTables(env);
+
+  const state = base64UrlEncode(
+    crypto.getRandomValues(new Uint8Array(32))
+  );
+
+  const now = Math.floor(Date.now() / 1000);
+
+  await env.DB.prepare(`
+    DELETE FROM google_oauth_states
+    WHERE expires_at < ?
+  `).bind(now).run();
+
+  await env.DB.prepare(`
+    INSERT INTO google_oauth_states
+      (state, created_at, expires_at)
+    VALUES (?, ?, ?)
+  `).bind(
+    state,
+    now,
+    now + 600
+  ).run();
+
+  const authorizationUrl = new URL(
+    "https://accounts.google.com/o/oauth2/v2/auth"
+  );
+
+  authorizationUrl.searchParams.set(
+    "client_id",
+    env.GOOGLE_CLIENT_ID.trim()
+  );
+
+  authorizationUrl.searchParams.set(
+    "redirect_uri",
+    env.GOOGLE_REDIRECT_URI.trim()
+  );
+
+  authorizationUrl.searchParams.set("response_type", "code");
+  authorizationUrl.searchParams.set("scope", GOOGLE_SCOPES);
+  authorizationUrl.searchParams.set("state", state);
+  authorizationUrl.searchParams.set("access_type", "offline");
+  authorizationUrl.searchParams.set("prompt", "consent");
+  authorizationUrl.searchParams.set("include_granted_scopes", "true");
+
+  return json({
+    success: true,
+    authorizationUrl: authorizationUrl.toString()
+  });
+}
+
+async function handleGoogleCallback(request, env) {
+  const url = new URL(request.url);
+
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  const googleError = url.searchParams.get("error");
+
+  if (googleError) {
+    return redirectToFrontend("error");
+  }
+
+  if (!code || !state) {
+    return new Response("Missing OAuth code or state.", {
+      status: 400
+    });
+  }
+
+  try {
+    await ensureGoogleTables(env);
+
+    const storedState = await env.DB.prepare(`
+      SELECT state, expires_at
+      FROM google_oauth_states
+      WHERE state = ?
+    `).bind(state).first();
+
+    if (
+      !storedState ||
+      storedState.expires_at < Math.floor(Date.now() / 1000)
+    ) {
+      return new Response("Invalid or expired OAuth state.", {
+        status: 400
+      });
+    }
+
+    await env.DB.prepare(`
+      DELETE FROM google_oauth_states
+      WHERE state = ?
+    `).bind(state).run();
+
+    const tokenResponse = await fetch(
+      "https://oauth2.googleapis.com/token",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+          code,
+          client_id: env.GOOGLE_CLIENT_ID.trim(),
+          client_secret: env.GOOGLE_CLIENT_SECRET.trim(),
+          redirect_uri: env.GOOGLE_REDIRECT_URI.trim(),
+          grant_type: "authorization_code"
+        })
+      }
+    );
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok || !tokenData.access_token) {
+      console.error("Google token exchange failed:", tokenData);
+
+      return redirectToFrontend("error");
+    }
+
+    const userResponse = await fetch(
+      "https://www.googleapis.com/oauth2/v2/userinfo",
+      {
+        headers: {
+          "Authorization": `Bearer ${tokenData.access_token}`
+        }
+      }
+    );
+
+    const userData = await userResponse.json();
+
+    if (
+      !userResponse.ok ||
+      !userData.email ||
+      userData.verified_email === false
+    ) {
+      console.error("Google user information unavailable.");
+
+      return redirectToFrontend("error");
+    }
+
+    const email = userData.email.toLowerCase();
+
+    const existing = await env.DB.prepare(`
+      SELECT refresh_token_cipher, refresh_token_iv
+      FROM google_accounts
+      WHERE account_email = ? AND user_id = ?
+    `).bind(email, OWNER_ID).first();
+
+    let encryptedToken = null;
+
+    if (tokenData.refresh_token) {
+      encryptedToken = await encryptRefreshToken(
+        tokenData.refresh_token,
+        env
+      );
+    } else if (existing) {
+      encryptedToken = {
+        cipher: existing.refresh_token_cipher,
+        iv: existing.refresh_token_iv
+      };
+    } else {
+      console.error("Google did not return a refresh token.");
+
+      return redirectToFrontend("error");
+    }
+
+    await env.DB.prepare(`
+      INSERT INTO google_accounts (
+        id,
+        user_id,
+        account_email,
+        refresh_token_cipher,
+        refresh_token_iv,
+        scopes
+      )
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(account_email) DO UPDATE SET
+        refresh_token_cipher = excluded.refresh_token_cipher,
+        refresh_token_iv = excluded.refresh_token_iv,
+        scopes = excluded.scopes,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE google_accounts.user_id = excluded.user_id
+    `).bind(
+      makeId(),
+      OWNER_ID,
+      email,
+      encryptedToken.cipher,
+      encryptedToken.iv,
+      tokenData.scope || GOOGLE_SCOPES
+    ).run();
+
+    console.log("Google account connected:", email);
+
+    return redirectToFrontend("connected", email);
+
+  } catch (error) {
+    console.error("Google OAuth callback error:", error);
+
+    return redirectToFrontend("error");
+  }
+}
+
+async function handleGoogleAccounts(env) {
+  await ensureGoogleTables(env);
+
+  const result = await env.DB.prepare(`
+    SELECT account_email, scopes, created_at, updated_at
+    FROM google_accounts
+    WHERE user_id = ?
+    ORDER BY created_at ASC
+  `).bind(OWNER_ID).all();
+
+  return json({
+    success: true,
+    accounts: result.results || []
+  });
+}
+
+async function handleGoogleDisconnect(env, body) {
+  const email =
+    typeof body.email === "string"
+      ? body.email.toLowerCase().trim()
+      : "";
+
+  if (!email) {
+    return json({ error: "A valid account email is required." }, 400);
+  }
+
+  await ensureGoogleTables(env);
+
+  const result = await env.DB.prepare(`
+    DELETE FROM google_accounts
+    WHERE account_email = ? AND user_id = ?
+  `).bind(email, OWNER_ID).run();
+
+  return json({
+    success: true,
+    disconnected: result.meta.changes > 0
+  });
+}
+
+/* =========================================================
+   CONVERSATION MANAGEMENT
+========================================================= */
 
 async function ensureConversation(env, id, title = "New conversation") {
   await env.DB.prepare(`
@@ -164,6 +546,7 @@ async function handleImport(env, body) {
 
     const createdAt = toIso(conversation.createdAt);
     const updatedAt = toIso(conversation.updatedAt);
+
     const title =
       typeof conversation.title === "string"
         ? conversation.title.slice(0, 200)
@@ -222,9 +605,12 @@ async function handleImport(env, body) {
   return json({ success: true, imported });
 }
 
+/* =========================================================
+   LONG-TERM MEMORY ENGINE
+========================================================= */
+
 async function extractAndSaveMemories(env, conversationId) {
   try {
-    // Retrieve recent conversation messages.
     const history = await env.DB.prepare(`
       SELECT role, content
       FROM messages
@@ -237,7 +623,6 @@ async function extractAndSaveMemories(env, conversationId) {
 
     if (!messages.some(m => m.role === "user")) return;
 
-    // Retrieve existing memories for duplicate detection.
     const existing = await env.DB.prepare(`
       SELECT id, content, category
       FROM memories
@@ -316,41 +701,44 @@ If nothing deserves storage, return {"memories": []}.
     );
 
     if (!response.ok) {
-  const errorDetails = await response.text();
-  console.error(
-    "Memory extraction failed:",
-    response.status,
-    errorDetails.slice(0, 500)
-  );
-  return;
-}
+      const errorDetails = await response.text();
+
+      console.error(
+        "Memory extraction failed:",
+        response.status,
+        errorDetails.slice(0, 500)
+      );
+
+      return;
+    }
 
     const result = await response.json();
     const raw = result.choices?.[0]?.message?.content;
 
     if (typeof raw !== "string") {
-  console.error("Memory extraction: No text returned.");
-  return;
-}
+      console.error("Memory extraction: No text returned.");
+      return;
+    }
 
-let parsed;
+    let parsed;
 
-try {
-  parsed = JSON.parse(raw);
-} catch (error) {
-  console.error("Memory extraction: Invalid JSON.", error.message);
-  return;
-}
+    try {
+      parsed = JSON.parse(raw);
+    } catch (error) {
+      console.error("Memory extraction: Invalid JSON.", error.message);
+      return;
+    }
 
-if (!Array.isArray(parsed.memories)) {
-  console.error("Memory extraction: Missing memories array.");
-  return;
-}
+    if (!Array.isArray(parsed.memories)) {
+      console.error("Memory extraction: Missing memories array.");
+      return;
+    }
 
-console.log(
-  "Memory extraction completed. Candidates:",
-  parsed.memories.length
-);
+    console.log(
+      "Memory extraction completed. Candidates:",
+      parsed.memories.length
+    );
+
     const validCategories = [
       "personal",
       "professional",
@@ -413,12 +801,19 @@ console.log(
     }
 
   } catch (error) {
-    // Memory extraction must never break normal chat.
     console.error("Memory engine error:", error);
   }
 }
 
+/* =========================================================
+   CHAT ENGINE
+========================================================= */
+
 async function handleChat(env, body) {
+  if (!env.GROQ_API_KEY) {
+    return json({ error: "Groq API key is missing." }, 500);
+  }
+
   const message = body.message;
   const conversationId = body.conversationId;
 
@@ -620,7 +1015,7 @@ ${memoryText
             receivedText,
             finishedAt
           ).run();
-          
+
           await env.DB.prepare(`
             UPDATE conversations
             SET updated_at = ?
@@ -630,7 +1025,7 @@ ${memoryText
             conversationId,
             OWNER_ID
           ).run();
-          
+
           await extractAndSaveMemories(env, conversationId);
         }
 
@@ -654,9 +1049,26 @@ ${memoryText
   });
 }
 
+/* =========================================================
+   MAIN WORKER ROUTER
+========================================================= */
+
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
     const origin = request.headers.get("Origin");
+
+    // Google OAuth callback is a browser navigation from Google.
+    if (
+      request.method === "GET" &&
+      url.pathname === "/oauth/google/callback"
+    ) {
+      if (!env.DB) {
+        return new Response("Database unavailable.", { status: 500 });
+      }
+
+      return handleGoogleCallback(request, env);
+    }
 
     if (request.method === "OPTIONS") {
       if (origin !== ALLOWED_ORIGIN) {
@@ -678,7 +1090,12 @@ export default {
         status: "online",
         service: "NEXUS AI backend",
         database: Boolean(env.DB),
-        authentication: Boolean(env.NEXUS_ACCESS_TOKEN)
+        authentication: Boolean(env.NEXUS_ACCESS_TOKEN),
+        googleOAuthConfigured: Boolean(
+          env.GOOGLE_CLIENT_ID &&
+          env.GOOGLE_CLIENT_SECRET &&
+          env.GOOGLE_REDIRECT_URI
+        )
       });
     }
 
@@ -692,10 +1109,6 @@ export default {
 
     if (!await authenticate(request, env)) {
       return json({ error: "Unauthorized." }, 401);
-    }
-
-    if (!env.GROQ_API_KEY) {
-      return json({ error: "Groq API key is missing." }, 500);
     }
 
     if (!env.DB) {
@@ -720,6 +1133,15 @@ export default {
 
         case "import":
           return await handleImport(env, body);
+
+        case "googleAuthStart":
+          return await handleGoogleAuthStart(env);
+
+        case "googleAccounts":
+          return await handleGoogleAccounts(env);
+
+        case "googleDisconnect":
+          return await handleGoogleDisconnect(env, body);
 
         default:
           return json({ error: "Unknown action." }, 400);
