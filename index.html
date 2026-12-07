@@ -1345,14 +1345,43 @@ async function loadGoogleAccounts() {
 
       const email = document.createElement("span");
       email.textContent = account.account_email;
+      
+const status = document.createElement("span");
+status.className = "google-account-status";
+status.textContent = "Connected";
 
-      const status = document.createElement("span");
-      status.className = "google-account-status";
-      status.textContent = "Connected";
+const testButton = document.createElement("button");
+testButton.textContent = "Test Token";
+testButton.style.marginLeft = "10px";
 
-      row.append(email, status);
-      container.appendChild(row);
+testButton.addEventListener("click", async () => {
+  testButton.disabled = true;
+  testButton.textContent = "Testing...";
+
+  try {
+    const response = await workerRequest({
+      action: "googleTestAccess",
+      email: account.account_email
     });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Token refresh failed");
+    }
+
+    alert("Token refresh successful: " + account.account_email);
+    testButton.textContent = "Verified";
+  } catch (error) {
+    alert("Token refresh failed: " + error.message);
+    testButton.textContent = "Retry";
+  } finally {
+    testButton.disabled = false;
+  }
+});
+
+row.append(email, status, testButton);
+container.appendChild(row);
 
   } catch (error) {
     container.innerHTML = "";
