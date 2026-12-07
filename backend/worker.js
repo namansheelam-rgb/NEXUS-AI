@@ -316,19 +316,41 @@ If nothing deserves storage, return {"memories": []}.
     );
 
     if (!response.ok) {
-      console.error("Memory extraction failed:", response.status);
-      return;
-    }
+  const errorDetails = await response.text();
+  console.error(
+    "Memory extraction failed:",
+    response.status,
+    errorDetails.slice(0, 500)
+  );
+  return;
+}
 
     const result = await response.json();
     const raw = result.choices?.[0]?.message?.content;
 
-    if (typeof raw !== "string") return;
+    if (typeof raw !== "string") {
+  console.error("Memory extraction: No text returned.");
+  return;
+}
 
-    const parsed = JSON.parse(raw);
+let parsed;
 
-    if (!Array.isArray(parsed.memories)) return;
+try {
+  parsed = JSON.parse(raw);
+} catch (error) {
+  console.error("Memory extraction: Invalid JSON.", error.message);
+  return;
+}
 
+if (!Array.isArray(parsed.memories)) {
+  console.error("Memory extraction: Missing memories array.");
+  return;
+}
+
+console.log(
+  "Memory extraction completed. Candidates:",
+  parsed.memories.length
+);
     const validCategories = [
       "personal",
       "professional",
