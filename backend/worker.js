@@ -222,6 +222,180 @@ async function handleImport(env, body) {
   return json({ success: true, imported });
 }
 
+async function extractAndSaveMemories(env, conversationId) {
+  try {
+    // Retrieve recent conversation messages.
+    const history = await env.DB.prepare(`
+      SELECT role, content
+      FROM messages
+      WHERE conversation_id = ?
+      ORDER BY created_at DESC
+      LIMIT 30
+    `).bind(conversationId).all();
+
+    const messages = (history.results || []).reverse();
+
+    if (!messages.some(m => m.role === "user")) return;
+
+    // Retrieve existing memories for duplicate detection.
+    const existing = await env.DB.prepare(`
+      SELECT id, content, category
+      FROM memories
+      WHERE user_id = ?
+      ORDER BY updated_at DESC
+      LIMIT 50
+    `).bind(OWNER_ID).all();
+
+    const existingMemories = existing.results || [];
+
+    const response = await fetch(
+      "https://api.groq.com/openai/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${env.GROQ_API_KEY.trim()}`
+        },
+        body: JSON.stringify({
+          model: "openai/gpt-oss-20b",
+          temperature: 0.2,
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "system",
+              content: `
+You are NEXUS's long-term memory extraction engine.
+
+Extract only useful, durable facts explicitly stated by the user.
+
+Categories:
+- personal
+- professional
+- preferences
+- projects
+- general
+
+Rules:
+- Do not infer facts.
+- Do not store temporary conversation details.
+- Do not store passwords, API keys, access tokens,
+  financial account credentials or other secrets.
+- Do not store sensitive personal information.
+- Ignore information stated only by the assistant.
+- Avoid duplicates.
+- If an existing memory is clearly outdated or corrected,
+  update that memory using its existing ID.
+- Do not create a memory merely because it sounds useful.
+
+Return valid JSON in this exact structure:
+{
+  "memories": [
+    {
+      "content": "A concise factual statement",
+      "category": "personal",
+      "existingId": null
+    }
+  ]
+}
+
+Use an existingId only when updating an existing memory.
+Otherwise use null.
+If nothing deserves storage, return {"memories": []}.
+`
+            },
+            {
+              role: "user",
+              content: JSON.stringify({
+                conversation: messages,
+                existingMemories
+              })
+            }
+          ]
+        })
+      }
+    );
+
+    if (!response.ok) {
+      console.error("Memory extraction failed:", response.status);
+      return;
+    }
+
+    const result = await response.json();
+    const raw = result.choices?.[0]?.message?.content;
+
+    if (typeof raw !== "string") return;
+
+    const parsed = JSON.parse(raw);
+
+    if (!Array.isArray(parsed.memories)) return;
+
+    const validCategories = [
+      "personal",
+      "professional",
+      "preferences",
+      "projects",
+      "general"
+    ];
+
+    const existingIds = new Set(
+      existingMemories.map(m => m.id)
+    );
+
+    for (const memory of parsed.memories.slice(0, 10)) {
+      if (
+        !memory ||
+        typeof memory.content !== "string" ||
+        !memory.content.trim() ||
+        memory.content.length > 1000 ||
+        !validCategories.includes(memory.category)
+      ) {
+        continue;
+      }
+
+      const content = memory.content.trim();
+
+      if (
+        typeof memory.existingId === "string" &&
+        existingIds.has(memory.existingId)
+      ) {
+        await env.DB.prepare(`
+          UPDATE memories
+          SET content = ?, category = ?, updated_at = CURRENT_TIMESTAMP
+          WHERE id = ? AND user_id = ?
+        `).bind(
+          content,
+          memory.category,
+          memory.existingId,
+          OWNER_ID
+        ).run();
+
+      } else {
+        const duplicate = existingMemories.some(m =>
+          m.category === memory.category &&
+          m.content.trim().toLowerCase() === content.toLowerCase()
+        );
+
+        if (duplicate) continue;
+
+        await env.DB.prepare(`
+          INSERT INTO memories
+            (id, user_id, content, category)
+          VALUES (?, ?, ?, ?)
+        `).bind(
+          makeId(),
+          OWNER_ID,
+          content,
+          memory.category
+        ).run();
+      }
+    }
+
+  } catch (error) {
+    // Memory extraction must never break normal chat.
+    console.error("Memory engine error:", error);
+  }
+}
+
 async function handleChat(env, body) {
   const message = body.message;
   const conversationId = body.conversationId;
@@ -424,7 +598,7 @@ ${memoryText
             receivedText,
             finishedAt
           ).run();
-
+          
           await env.DB.prepare(`
             UPDATE conversations
             SET updated_at = ?
@@ -434,6 +608,8 @@ ${memoryText
             conversationId,
             OWNER_ID
           ).run();
+          
+          await extractAndSaveMemories(env, conversationId);
         }
 
         controller.close();
