@@ -1557,7 +1557,60 @@ async function loadDriveAccountOptions() {
       '<option value="">Unable to load accounts</option>';
   }
 }
+  
+/* GOOGLE DRIVE — FILE LISTING */
 
+async function loadDriveFiles() {
+  const select = document.getElementById("driveAccountSelect");
+  const list = document.getElementById("driveFileList");
+  const email = select.value;
+
+  if (!email) {
+    list.textContent = "Select a Google account first.";
+    return;
+  }
+
+  list.textContent = "Loading Google Drive files...";
+
+  try {
+    const response = await workerRequest({
+      action: "googleDriveList",
+      email: email
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Drive listing failed.");
+    }
+
+    list.innerHTML = "";
+
+    if (!Array.isArray(data.files) || data.files.length === 0) {
+      list.textContent = "No accessible files found in this account.";
+      return;
+    }
+
+    data.files.forEach(file => {
+      const row = document.createElement("div");
+      row.className = "drive-file-row";
+
+      const name = document.createElement("span");
+      name.textContent = file.name || "Unnamed file";
+
+      const type = document.createElement("small");
+      type.textContent = file.mimeType || "Unknown file type";
+
+      row.append(name, type);
+      list.appendChild(row);
+    });
+
+  } catch (error) {
+    console.error("Google Drive listing failed:", error);
+    list.textContent = "Unable to load files: " + error.message;
+  }
+}
+  
 /* GOOGLE OAUTH CONNECTION */
 
 document.getElementById("connectGoogleDrive")
@@ -2184,6 +2237,12 @@ filesButton.addEventListener("click", () => {
   showFilesView();
   loadDriveAccountOptions();
 });
+
+  document.getElementById("driveAccountSelect")
+  .addEventListener("change", loadDriveFiles);
+
+document.getElementById("refreshDriveFiles")
+  .addEventListener("click", loadDriveFiles);
   
 renderHistory();
 </script>
