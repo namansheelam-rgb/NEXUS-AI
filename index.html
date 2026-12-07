@@ -1377,6 +1377,15 @@ const sendButton = document.getElementById("send");
 const chat = document.getElementById("chat");
 const welcome = document.getElementById("welcome");
 
+  const filesWorkspace =
+  document.getElementById("filesWorkspace");
+
+const filesButton =
+  document.getElementById("filesButton");
+
+const inputArea =
+  document.querySelector(".input-area");
+
 const attachButton = document.getElementById("attachButton");
 const attachMenu = document.getElementById("attachMenu");
 
@@ -1864,6 +1873,7 @@ function renderHistory() {
 }
 
 function openConversation(id) {
+  showChatView();
   const conversation = conversations.find(c => c.id === id);
   if (!conversation) return;
 
@@ -1880,6 +1890,7 @@ function openConversation(id) {
 }
 
 function newConversation() {
+  showChatView();
   if (busy) return;
 
   currentConversationId = null;
@@ -1894,7 +1905,19 @@ function newConversation() {
   messageInput.focus();
 }
 
+function showFilesView() {
+  welcome.style.display = "none";
+  chat.style.display = "none";
+  filesWorkspace.hidden = false;
+  inputArea.style.display = "none";
+}
 
+function showChatView() {
+  filesWorkspace.hidden = true;
+  chat.style.display = "";
+  inputArea.style.display = "";
+}
+  
 /* ==========================================
    CHAT DISPLAY
 ========================================== */
@@ -2110,7 +2133,8 @@ messageInput.addEventListener("input", () => {
 
 document.getElementById("newChat")
   .addEventListener("click", newConversation);
-
+  
+filesButton.addEventListener("click", showFilesView);
 renderHistory();
 </script>
 
