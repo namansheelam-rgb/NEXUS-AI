@@ -4,6 +4,24 @@
   "name": "nexus-ai-backend",
   "main": "backend/worker.js",
   "compatibility_date": "2026-12-01",
+  "upload_source_maps": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "persist": true,
+      "head_sampling_rate": 1
+    },
+    "issues": {
+      "enabled": true
+    }
+  },
   "d1_databases": [
     {
       "binding": "DB",
