@@ -7,7 +7,7 @@ const MAX_MESSAGE_LENGTH = 10000;
 const GOOGLE_SCOPES = [
   "openid",
   "email",
-  "https://www.googleapis.com/auth/drive.file"
+  "https://www.googleapis.com/auth/drive"
 ].join(" ");
 
 const corsHeaders = {
