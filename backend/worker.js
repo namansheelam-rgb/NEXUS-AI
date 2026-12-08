@@ -417,6 +417,130 @@ async function handleGoogleDriveFileContent(env, body) {
   });
 }
 
+async function handleGoogleDriveUpload(env, formData) {
+  const email = formData.get("email");
+  const file = formData.get("file");
+
+  if (
+    typeof email !== "string" ||
+    !email.trim() ||
+    !(file instanceof File)
+  ) {
+    return json({
+      error: "A Google account and valid file are required."
+    }, 400);
+  }
+
+  if (file.size === 0) {
+    return json({ error: "The selected file is empty." }, 400);
+  }
+
+  const MAX_FILE_SIZE = 15 * 1024 * 1024;
+
+  if (file.size > MAX_FILE_SIZE) {
+    return json({
+      error: "Files cannot exceed 15 MB."
+    }, 413);
+  }
+
+  const filename = file.name.trim();
+
+  if (
+    !filename ||
+    filename.length > 255 ||
+    /[\u0000-\u001F\u007F]/.test(filename)
+  ) {
+    return json({ error: "Invalid filename." }, 400);
+  }
+
+  const extension = filename.includes(".")
+    ? filename.split(".").pop().toLowerCase()
+    : "";
+
+  const supportedTypes = {
+    pdf: "application/pdf",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    csv: "text/csv",
+    txt: "text/plain",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+    gif: "image/gif",
+    bmp: "image/bmp",
+    tif: "image/tiff",
+    tiff: "image/tiff"
+  };
+
+  const mimeType = supportedTypes[extension];
+
+  if (!mimeType) {
+    return json({
+      error: "Unsupported file type: ." + extension
+    }, 415);
+  }
+
+  let accessToken;
+
+  try {
+    accessToken = await getGoogleAccessToken(
+      env,
+      email.trim().toLowerCase()
+    );
+  } catch (error) {
+    return json({
+      error: error.message
+    }, 403);
+  }
+
+  const boundary = "nexus_" + crypto.randomUUID();
+
+  const metadata = {
+    name: filename,
+    mimeType
+  };
+
+  const multipartBody = new Blob([
+    `--${boundary}\r\n`,
+    "Content-Type: application/json; charset=UTF-8\r\n\r\n",
+    JSON.stringify(metadata),
+    `\r\n--${boundary}\r\n`,
+    `Content-Type: ${mimeType}\r\n\r\n`,
+    file,
+    `\r\n--${boundary}--`
+  ]);
+
+  const response = await fetch(
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,webViewLink,createdTime",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": `multipart/related; boundary=${boundary}`
+      },
+      body: multipartBody
+    }
+  );
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok || !result.id) {
+    console.error("Google Drive upload failed:", result);
+
+    return json({
+      error: result.error?.message ||
+        "Google Drive upload failed."
+    }, response.status || 502);
+  }
+
+  return json({
+    success: true,
+    account: email.trim().toLowerCase(),
+    file: result
+  });
+}
+
 async function handleGoogleDriveTrash(env, body) {
   const email =
     typeof body.email === "string"
@@ -1403,11 +1527,24 @@ export default {
       return json({ error: "D1 database binding is missing." }, 500);
     }
 
-    try {
-      const body = await request.json();
+try {
+  const contentType = request.headers.get("Content-Type") || "";
 
-      switch (body.action || "chat") {
-        case "chat":
+  if (contentType.includes("multipart/form-data")) {
+    const formData = await request.formData();
+
+    if (formData.get("action") !== "googleDriveUpload") {
+      return json({ error: "Unknown upload action." }, 400);
+    }
+
+    return await handleGoogleDriveUpload(env, formData);
+  }
+
+  const body = await request.json();
+
+  switch (body.action || "chat") {
+
+    case "chat":
           return await handleChat(env, body);
 
         case "list":
