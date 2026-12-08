@@ -894,6 +894,136 @@ textarea::placeholder { color:#718597; }
   cursor:pointer;
 }
   
+.drive-preview-overlay {
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:rgba(0,0,0,.82);
+  backdrop-filter:blur(12px);
+}
+
+.drive-preview-overlay[hidden] {
+  display:none;
+}
+
+.drive-preview-window {
+  display:flex;
+  flex-direction:column;
+  width:min(1100px,100%);
+  height:min(850px,90vh);
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
+}
+
+.drive-preview-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  padding:15px 20px;
+  border-bottom:1px solid var(--border);
+}
+
+.drive-preview-header h3 {
+  margin:0;
+  color:var(--text);
+  font-size:16px;
+  overflow-wrap:anywhere;
+}
+
+.drive-preview-header small {
+  display:block;
+  margin-top:5px;
+  color:var(--muted);
+  font-size:11px;
+}
+
+.drive-preview-actions {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.drive-preview-actions button,
+.drive-preview-actions a {
+  padding:9px 13px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:transparent;
+  color:var(--text);
+  text-decoration:none;
+  cursor:pointer;
+}
+
+.drive-preview-content {
+  flex:1;
+  min-height:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:auto;
+  padding:16px;
+  color:var(--text);
+}
+
+.drive-preview-content iframe {
+  width:100%;
+  height:100%;
+  border:0;
+  background:white;
+}
+
+.drive-preview-content img {
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+}
+
+.drive-preview-content video {
+  max-width:100%;
+  max-height:100%;
+}
+
+.drive-preview-content audio {
+  width:min(500px,100%);
+}
+
+.drive-preview-content pre {
+  width:100%;
+  height:100%;
+  margin:0;
+  overflow:auto;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:13px;
+  line-height:1.6;
+}
+
+.drive-preview-message {
+  text-align:center;
+  color:var(--muted);
+  line-height:1.6;
+}
+
+@media(max-width:700px) {
+  .drive-preview-overlay {
+    padding:0;
+  }
+
+  .drive-preview-window {
+    width:100%;
+    height:100%;
+    max-height:100%;
+    border-radius:0;
+  }
+}
+
 @media(max-width:700px) {
   .files-workspace {
     padding:18px 14px;
@@ -1022,6 +1152,28 @@ textarea::placeholder { color:#718597; }
   
   <div id="driveFileList" aria-live="polite">
     <p>Select a Google account to browse its files.</p>
+  </div>
+  
+  <div id="drivePreviewOverlay" class="drive-preview-overlay" hidden>
+    <div class="drive-preview-window" role="dialog" aria-modal="true" aria-labelledby="drivePreviewTitle">
+      <div class="drive-preview-header">
+        <div>
+          <h3 id="drivePreviewTitle">File Preview</h3>
+          <small id="drivePreviewType"></small>
+        </div>
+
+        <div class="drive-preview-actions">
+          <a id="drivePreviewExternal" href="#" target="_blank" rel="noopener" hidden>
+            Open in Drive
+          </a>
+          <button id="closeDrivePreview" type="button">✕</button>
+        </div>
+      </div>
+
+      <div id="drivePreviewContent" class="drive-preview-content">
+        Loading preview...
+      </div>
+    </div>
   </div>
 
 </div>
@@ -1636,6 +1788,10 @@ async function loadDriveAccountOptions() {
 
 const selectedDriveFiles = new Map();
 
+let activeDrivePreviewUrl = null;
+let driveLongPressTimer = null;
+let driveLongPressTriggered = false;
+
 function updateDriveSelectionUI() {
   const bar = document.getElementById("driveSelectionBar");
   const count = document.getElementById("driveSelectionCount");
@@ -1643,7 +1799,8 @@ function updateDriveSelectionUI() {
   const total = selectedDriveFiles.size;
 
   bar.hidden = total === 0;
-  count.textContent = total + (total === 1 ? " file selected" : " files selected");
+  count.textContent = total +
+    (total === 1 ? " file selected" : " files selected");
 }
 
 function clearDriveSelection() {
@@ -1652,29 +1809,155 @@ function clearDriveSelection() {
   document.querySelectorAll(".drive-file-row.is-selected")
     .forEach(row => {
       row.classList.remove("is-selected");
-      row.setAttribute("aria-checked", "false");
+      row.setAttribute("aria-pressed", "false");
     });
 
   updateDriveSelectionUI();
 }
 
 function toggleDriveFileSelection(file, row) {
-  const fileId = file.id;
+  if (!file.id) return;
 
-  if (!fileId) return;
-
-  if (selectedDriveFiles.has(fileId)) {
-    selectedDriveFiles.delete(fileId);
+  if (selectedDriveFiles.has(file.id)) {
+    selectedDriveFiles.delete(file.id);
     row.classList.remove("is-selected");
-    row.setAttribute("aria-checked", "false");
+    row.setAttribute("aria-pressed", "false");
   } else {
-    selectedDriveFiles.set(fileId, file);
+    selectedDriveFiles.set(file.id, file);
     row.classList.add("is-selected");
-    row.setAttribute("aria-checked", "true");
+    row.setAttribute("aria-pressed", "true");
   }
 
   updateDriveSelectionUI();
 }
+
+async function openDriveFilePreview(file, email) {
+  if (file.mimeType === "application/vnd.google-apps.folder") {
+    alert("Folder navigation will be implemented in the next Files development stage.");
+    return;
+  }
+
+  const overlay = document.getElementById("drivePreviewOverlay");
+  const title = document.getElementById("drivePreviewTitle");
+  const type = document.getElementById("drivePreviewType");
+  const content = document.getElementById("drivePreviewContent");
+  const external = document.getElementById("drivePreviewExternal");
+
+  if (activeDrivePreviewUrl) {
+    URL.revokeObjectURL(activeDrivePreviewUrl);
+    activeDrivePreviewUrl = null;
+  }
+
+  title.textContent = file.name || "Unnamed file";
+  type.textContent = file.mimeType || "Unknown file type";
+  content.textContent = "Loading preview...";
+  external.hidden = !file.webViewLink;
+
+  if (file.webViewLink) {
+    external.href = file.webViewLink;
+  }
+
+  overlay.hidden = false;
+
+  try {
+    const response = await workerRequest({
+      action: "googleDriveFileContent",
+      email: email,
+      fileId: file.id
+    });
+
+    const blob = await response.blob();
+    const contentType = response.headers.get("Content-Type") || file.mimeType;
+
+    activeDrivePreviewUrl = URL.createObjectURL(blob);
+    content.innerHTML = "";
+
+    if (contentType === "application/pdf") {
+      const viewer = document.createElement("iframe");
+      viewer.src = activeDrivePreviewUrl;
+      viewer.title = file.name || "PDF preview";
+      content.appendChild(viewer);
+
+    } else if (contentType.startsWith("image/")) {
+      const image = document.createElement("img");
+      image.src = activeDrivePreviewUrl;
+      image.alt = file.name || "Image preview";
+      content.appendChild(image);
+
+    } else if (contentType.startsWith("video/")) {
+      const video = document.createElement("video");
+      video.src = activeDrivePreviewUrl;
+      video.controls = true;
+      content.appendChild(video);
+
+    } else if (contentType.startsWith("audio/")) {
+      const audio = document.createElement("audio");
+      audio.src = activeDrivePreviewUrl;
+      audio.controls = true;
+      content.appendChild(audio);
+
+    } else if (
+      contentType.startsWith("text/") ||
+      contentType === "application/json" ||
+      contentType === "application/xml"
+    ) {
+      const pre = document.createElement("pre");
+      pre.textContent = await blob.text();
+      content.appendChild(pre);
+
+    } else {
+      const message = document.createElement("div");
+      message.className = "drive-preview-message";
+      message.textContent =
+        "Preview is not available for this file format. You can download it or open it in Google Drive.";
+
+      const download = document.createElement("a");
+      download.href = activeDrivePreviewUrl;
+      download.download = file.name || "download";
+      download.textContent = "Download file";
+      download.style.display = "block";
+      download.style.marginTop = "14px";
+      download.style.color = "var(--cyan)";
+
+      message.appendChild(download);
+      content.appendChild(message);
+    }
+
+  } catch (error) {
+    console.error("File preview failed:", error);
+
+    content.textContent = "Unable to preview file: " + error.message;
+  }
+}
+
+function closeDriveFilePreview() {
+  document.getElementById("drivePreviewOverlay").hidden = true;
+  document.getElementById("drivePreviewContent").innerHTML = "";
+
+  if (activeDrivePreviewUrl) {
+    URL.revokeObjectURL(activeDrivePreviewUrl);
+    activeDrivePreviewUrl = null;
+  }
+}
+
+document.getElementById("closeDrivePreview")
+  .addEventListener("click", closeDriveFilePreview);
+
+document.getElementById("drivePreviewOverlay")
+  .addEventListener("click", event => {
+    if (event.target.id === "drivePreviewOverlay") {
+      closeDriveFilePreview();
+    }
+  });
+
+document.addEventListener("keydown", event => {
+  if (
+    event.key === "Escape" &&
+    !document.getElementById("drivePreviewOverlay").hidden
+  ) {
+    closeDriveFilePreview();
+  }
+});
 
 async function loadDriveFiles() {
   const select = document.getElementById("driveAccountSelect");
@@ -1712,8 +1995,8 @@ async function loadDriveFiles() {
     data.files.forEach(file => {
       const row = document.createElement("div");
       row.className = "drive-file-row";
-      row.setAttribute("role", "checkbox");
-      row.setAttribute("aria-checked", "false");
+      row.setAttribute("role", "button");
+      row.setAttribute("aria-pressed", "false");
       row.setAttribute("tabindex", "0");
 
       const name = document.createElement("span");
@@ -1729,12 +2012,50 @@ async function loadDriveFiles() {
 
       row.append(name, type);
 
+      // Normal click opens the file.
       row.addEventListener("click", () => {
+        if (driveLongPressTriggered) {
+          driveLongPressTriggered = false;
+          return;
+        }
+
+        openDriveFilePreview(file, email);
+      });
+
+      // Touch long-press selects the file.
+      row.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "touch") return;
+
+        driveLongPressTriggered = false;
+
+        driveLongPressTimer = setTimeout(() => {
+          driveLongPressTriggered = true;
+          toggleDriveFileSelection(file, row);
+        }, 550);
+      });
+
+      row.addEventListener("pointerup", () => {
+        clearTimeout(driveLongPressTimer);
+      });
+
+      row.addEventListener("pointercancel", () => {
+        clearTimeout(driveLongPressTimer);
+      });
+
+      // Right-click selects the file.
+      row.addEventListener("contextmenu", event => {
+        event.preventDefault();
         toggleDriveFileSelection(file, row);
       });
 
+      // Keyboard: Enter opens; Space selects.
       row.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          openDriveFilePreview(file, email);
+        }
+
+        if (event.key === " ") {
           event.preventDefault();
           toggleDriveFileSelection(file, row);
         }
@@ -1751,7 +2072,7 @@ async function loadDriveFiles() {
 
 document.getElementById("clearDriveSelection")
   .addEventListener("click", clearDriveSelection);
-  
+
 /* GOOGLE OAUTH CONNECTION */
 
 document.getElementById("connectGoogleDrive")
