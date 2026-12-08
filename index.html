@@ -3589,17 +3589,120 @@ async function sendMessage() {
     let messageForAI = message;
 
     if (uploadedFiles.length) {
+      
+    const attachmentsToUpload = [...selectedAttachments];
+    const uploadedFiles = [];
+
+    for (let i = 0; i < attachmentsToUpload.length; i++) {
+      const file = attachmentsToUpload[i];
+
+      let cached = uploadedAttachmentCache.get(file);
+
+      if (!cached || cached.account !== destinationEmail) {
+        responseBody.textContent =
+          `Uploading attachment ${i + 1} of ${attachmentsToUpload.length}: ${file.name}`;
+
+        const uploadedFile = await uploadAttachmentToDrive(
+          file,
+          destinationEmail
+        );
+
+        cached = {
+          account: destinationEmail,
+          file: uploadedFile
+        };
+
+        uploadedAttachmentCache.set(file, cached);
+      }
+
+      uploadedFiles.push(cached.file);
+      scrollChatToBottom();
+    }
+
+    let messageForAI = message;
+
+    if (uploadedFiles.length) {
       const attachmentDetails = uploadedFiles.map(file =>
         `- ${file.name} | ${file.mimeType} | Drive file ID: ${file.id}` +
         (file.webViewLink ? ` | ${file.webViewLink}` : "")
       ).join("\n");
+
+      const pdfFiles = uploadedFiles.filter(file =>
+        file.mimeType === "application/pdf" ||
+        file.name.toLowerCase().endsWith(".pdf")
+      );
+
+      const pdfSections = [];
+
+      const availableTextBudget = Math.min(
+        7000,
+        9500 - message.length - attachmentDetails.length - 500
+      );
+
+      if (pdfFiles.length && availableTextBudget <= 0) {
+        throw new Error(
+          "Your message and attachment details leave insufficient room for PDF content."
+        );
+      }
+
+      let remainingBudget = availableTextBudget;
+
+      for (let i = 0; i < pdfFiles.length; i++) {
+        const file = pdfFiles[i];
+
+        if (remainingBudget <= 0) {
+          pdfSections.push(
+            `[PDF CONTENT OMITTED: ${file.name}. The available text limit was reached.]`
+          );
+          continue;
+        }
+
+        responseBody.textContent =
+          `Reading PDF ${i + 1} of ${pdfFiles.length}: ${file.name}`;
+
+        const extracted = await extractPdfTextFromDrive(
+          file,
+          destinationEmail,
+          remainingBudget
+        );
+
+        const section =
+          `\n--- PDF: ${file.name} ---\n` +
+          `Pages: ${extracted.totalPages}\n` +
+          `Extracted text:\n${extracted.text}` +
+          (extracted.truncated
+            ? "\n[PDF TEXT TRUNCATED: Only part of this document was extracted.]"
+            : "") +
+          "\n--- END PDF ---\n";
+
+        pdfSections.push(section);
+
+        remainingBudget -= extracted.text.length;
+      }
+
+      const nonPdfFiles = uploadedFiles.filter(file =>
+        !pdfFiles.includes(file)
+      );
+
+      const nonPdfNotice = nonPdfFiles.length
+        ? "\n[Other attachments are stored in Drive but are not yet readable by NEXUS.]"
+        : "";
 
       messageForAI =
         (message ? message + "\n\n" : "") +
         "[ATTACHMENTS UPLOADED TO GOOGLE DRIVE]\n" +
         "Destination account: " + destinationEmail + "\n" +
         attachmentDetails +
-        "\n[The files are stored in Drive, but their contents are not yet available for AI analysis in this version of NEXUS.]";
+        nonPdfNotice +
+        (pdfSections.length
+          ? "\n\n[EXTRACTED PDF CONTENT]\n" + pdfSections.join("\n")
+          : "");
+
+      if (messageForAI.length > 10000) {
+        throw new Error(
+          "The combined message and PDF content exceeds the chat limit. Use a shorter message or fewer documents."
+        );
+      }
 
       selectedAttachments = [];
       uploadedAttachmentCache.clear();
