@@ -1579,7 +1579,40 @@ async function workerRequest(payload) {
   return response;
 }
 
+async function uploadAttachmentToDrive(file, email) {
+  const token = getAccessToken();
+  const formData = new FormData();
 
+  formData.append("action", "googleDriveUpload");
+  formData.append("email", email);
+  formData.append("file", file, file.name);
+
+  const response = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + token
+    },
+    body: formData
+  });
+
+  if (response.status === 401) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    throw new Error(
+      "Unauthorized. Reload NEXUS and enter your access token again."
+    );
+  }
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok || !result.success || !result.file?.id) {
+    throw new Error(
+      result.error || "Unable to upload " + file.name
+    );
+  }
+
+  return result.file;
+}
+  
 /* ==========================================
    NEXUS LIQUID METAL ANIMATION
 ========================================== */
@@ -3040,6 +3073,8 @@ handleGoogleCallbackResult();
 ========================================== */
 
 let selectedAttachments = [];
+let uploadedAttachmentCache = new Map();
+let confirmedUploadAccount = "";
 
 attachButton.addEventListener("click", e => {
   e.stopPropagation();
@@ -3396,13 +3431,34 @@ function addMessage(text, type, save = true) {
 async function sendMessage() {
   const message = messageInput.value.trim();
 
-  if (!message || busy) return;
+  if ((!message && !selectedAttachments.length) || busy) return;
+
+  let destinationEmail = "";
 
   if (selectedAttachments.length) {
-    alert(
-      "Attachments can be selected and previewed, Sir, but document and image analysis has not yet been connected to the backend. Remove the attachments before sending this message."
-    );
-    return;
+    await loadDriveAccountOptions();
+
+    destinationEmail =
+      document.getElementById("driveAccountSelect").value;
+
+    if (!destinationEmail) {
+      alert(
+        "No Google Drive account is connected. Connect an account before uploading attachments."
+      );
+      return;
+    }
+
+    if (confirmedUploadAccount !== destinationEmail) {
+      const confirmed = confirm(
+        "Upload your attachments permanently to this Google Drive account?\n\n" +
+        destinationEmail +
+        "\n\nFiles will be uploaded when you press Send."
+      );
+
+      if (!confirmed) return;
+
+      confirmedUploadAccount = destinationEmail;
+    }
   }
 
   if (!currentConversationId) {
@@ -3415,20 +3471,78 @@ async function sendMessage() {
   welcome.style.display = "none";
   coreStimulus(.9);
 
-  addMessage(message, "user");
-
-  messageInput.value = "";
-  messageInput.style.height = "27px";
-
   const responseBody =
-    addMessage("One moment, Sir...", "assistant", false);
+    addMessage(
+      selectedAttachments.length
+        ? "Preparing your attachments..."
+        : "One moment, Sir...",
+      "assistant",
+      false
+    );
 
   responseBody.classList.add("thinking");
 
   try {
+    const attachmentsToUpload = [...selectedAttachments];
+    const uploadedFiles = [];
+
+    for (let i = 0; i < attachmentsToUpload.length; i++) {
+      const file = attachmentsToUpload[i];
+
+      let cached = uploadedAttachmentCache.get(file);
+
+      if (!cached || cached.account !== destinationEmail) {
+        responseBody.textContent =
+          `Uploading attachment ${i + 1} of ${attachmentsToUpload.length}: ${file.name}`;
+
+        const uploadedFile = await uploadAttachmentToDrive(
+          file,
+          destinationEmail
+        );
+
+        cached = {
+          account: destinationEmail,
+          file: uploadedFile
+        };
+
+        uploadedAttachmentCache.set(file, cached);
+      }
+
+      uploadedFiles.push(cached.file);
+      scrollChatToBottom();
+    }
+
+    let messageForAI = message;
+
+    if (uploadedFiles.length) {
+      const attachmentDetails = uploadedFiles.map(file =>
+        `- ${file.name} | ${file.mimeType} | Drive file ID: ${file.id}` +
+        (file.webViewLink ? ` | ${file.webViewLink}` : "")
+      ).join("\n");
+
+      messageForAI =
+        (message ? message + "\n\n" : "") +
+        "[ATTACHMENTS UPLOADED TO GOOGLE DRIVE]\n" +
+        "Destination account: " + destinationEmail + "\n" +
+        attachmentDetails +
+        "\n[The files are stored in Drive, but their contents are not yet available for AI analysis in this version of NEXUS.]";
+
+      selectedAttachments = [];
+      uploadedAttachmentCache.clear();
+      renderAttachments();
+    }
+
+    addMessage(messageForAI, "user");
+
+    messageInput.value = "";
+    messageInput.style.height = "27px";
+
+    responseBody.textContent = "One moment, Sir...";
+    responseBody.classList.add("thinking");
+
     const response = await workerRequest({
       action: "chat",
-      message: message,
+      message: messageForAI,
       conversationId: currentConversationId
     });
 
@@ -3502,7 +3616,8 @@ async function sendMessage() {
   } catch (error) {
     responseBody.classList.remove("thinking");
 
-    responseBody.textContent = "Connection error: " + error.message;
+    responseBody.textContent =
+      "Connection error: " + error.message;
 
     saveMessage("assistant", responseBody.textContent);
     coreStimulus(.8);
@@ -3513,7 +3628,6 @@ async function sendMessage() {
     messageInput.focus();
   }
 }
-
 
 /* ==========================================
    EVENT LISTENERS & INITIALIZATION
