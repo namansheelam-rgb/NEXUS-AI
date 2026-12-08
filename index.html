@@ -828,24 +828,127 @@ textarea::placeholder { color:#718597; }
 }
 
   .drive-file-row {
+  position:relative;
   display:flex;
-  flex-direction:column;
-  gap:6px;
-  padding:14px 16px;
+  align-items:center;
+  gap:12px;
+  padding:12px 14px;
   background:var(--panel);
   border:1px solid var(--border);
   border-radius:10px;
   color:var(--text);
+  cursor:pointer;
+  transition:border-color .2s, background .2s;
 }
 
-.drive-file-row span {
+.drive-file-info {
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  min-width:0;
+  gap:5px;
+}
+
+.drive-file-info span {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
   font-size:14px;
   font-weight:500;
 }
 
-.drive-file-row small {
+.drive-file-info small {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
   color:var(--muted);
   font-size:11px;
+}
+
+.drive-file-select {
+  display:grid;
+  place-items:center;
+  flex:0 0 24px;
+  width:24px;
+  height:24px;
+  padding:0;
+  border:1.5px solid #718597;
+  border-radius:50%;
+  background:transparent;
+  color:#07131c;
+  font-size:14px;
+  line-height:1;
+  cursor:pointer;
+}
+
+.drive-file-select[aria-pressed="true"] {
+  border-color:var(--cyan);
+  background:var(--cyan);
+}
+
+.drive-file-menu-wrap {
+  position:relative;
+  flex:0 0 auto;
+}
+
+.drive-file-menu-button {
+  display:grid;
+  place-items:center;
+  width:34px;
+  height:34px;
+  padding:0;
+  border:1px solid transparent;
+  border-radius:8px;
+  background:transparent;
+  color:var(--muted);
+  font-size:21px;
+  line-height:1;
+  cursor:pointer;
+}
+
+.drive-file-menu-button:hover,
+.drive-file-menu-button[aria-expanded="true"] {
+  border-color:var(--border);
+  color:var(--cyan);
+  background:#112231;
+}
+
+.drive-file-menu {
+  position:absolute;
+  top:calc(100% + 6px);
+  right:0;
+  z-index:30;
+  display:none;
+  width:190px;
+  padding:6px;
+  border:1px solid #29485e;
+  border-radius:10px;
+  background:#101d29;
+  box-shadow:0 12px 35px #0009;
+}
+
+.drive-file-menu.open {
+  display:block;
+}
+
+.drive-file-menu button,
+.drive-file-menu a {
+  display:block;
+  width:100%;
+  padding:10px 11px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:var(--text);
+  text-align:left;
+  text-decoration:none;
+  font-size:12px;
+  cursor:pointer;
+}
+
+.drive-file-menu button:hover,
+.drive-file-menu a:hover {
+  background:#1b3041;
 }
 
 .drive-file-row {
@@ -1816,15 +1919,29 @@ function updateDriveSelectionUI() {
 function clearDriveSelection() {
   selectedDriveFiles.clear();
 
-  document.querySelectorAll(".drive-file-row.is-selected")
+  document.querySelectorAll(".drive-file-row")
     .forEach(row => {
       row.classList.remove("is-selected");
       row.setAttribute("aria-pressed", "false");
+
+      const button = row.querySelector(".drive-file-select");
+
+      if (button) {
+        button.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-label", "Select file");
+        button.textContent = "";
+      }
+
+      const actions = row.querySelectorAll(".drive-file-menu button");
+
+      if (actions[1]) {
+        actions[1].textContent = "Select";
+      }
     });
 
   updateDriveSelectionUI();
 }
-
+  
 function toggleDriveFileSelection(file, row) {
   if (!file.id) return;
 
@@ -2144,76 +2261,197 @@ async function loadDriveFiles() {
     }
 
     data.files.forEach(file => {
-      const row = document.createElement("div");
-      row.className = "drive-file-row";
-      row.setAttribute("role", "button");
-      row.setAttribute("aria-pressed", "false");
-      row.setAttribute("tabindex", "0");
+  const row = document.createElement("div");
+  row.className = "drive-file-row";
+  row.setAttribute("role", "group");
+  row.setAttribute("tabindex", "0");
 
-      const name = document.createElement("span");
-      name.textContent = file.name || "Unnamed file";
+  // Circular selection button
+  const selectButton = document.createElement("button");
+  selectButton.type = "button";
+  selectButton.className = "drive-file-select";
+  selectButton.setAttribute("aria-label", "Select file");
+  selectButton.setAttribute("aria-pressed", "false");
 
-      const type = document.createElement("small");
-      type.textContent = file.mimeType || "Unknown file type";
+  // File information
+  const info = document.createElement("div");
+  info.className = "drive-file-info";
 
-      row.setAttribute(
-        "aria-label",
-        file.name || "Unnamed file"
-      );
+  const name = document.createElement("span");
+  name.textContent = file.name || "Unnamed file";
 
-      row.append(name, type);
+  const type = document.createElement("small");
+  type.textContent = file.mimeType || "Unknown file type";
 
-      // Normal click opens the file.
-      row.addEventListener("click", () => {
-        if (driveLongPressTriggered) {
-          driveLongPressTriggered = false;
-          return;
+  info.append(name, type);
+
+  // Three-dot menu
+  const menuWrap = document.createElement("div");
+  menuWrap.className = "drive-file-menu-wrap";
+
+  const menuButton = document.createElement("button");
+  menuButton.type = "button";
+  menuButton.className = "drive-file-menu-button";
+  menuButton.textContent = "⋯";
+  menuButton.setAttribute("aria-label", "File actions");
+  menuButton.setAttribute("aria-expanded", "false");
+
+  const menu = document.createElement("div");
+  menu.className = "drive-file-menu";
+
+  const previewAction = document.createElement("button");
+  previewAction.type = "button";
+  previewAction.textContent = "Preview";
+
+  const selectAction = document.createElement("button");
+  selectAction.type = "button";
+  selectAction.textContent = "Select";
+
+  const openAction = document.createElement("a");
+  openAction.textContent = "Open in Google Drive";
+  openAction.href = file.webViewLink || "#";
+  openAction.target = "_blank";
+  openAction.rel = "noopener";
+  openAction.hidden = !file.webViewLink;
+
+  function closeFileMenu() {
+    menu.classList.remove("open");
+    menuButton.setAttribute("aria-expanded", "false");
+  }
+
+  function syncSelectionControls() {
+    const selected = selectedDriveFiles.has(file.id);
+
+    selectButton.setAttribute("aria-pressed", String(selected));
+    selectButton.setAttribute(
+      "aria-label",
+      selected ? "Deselect file" : "Select file"
+    );
+
+    selectButton.textContent = selected ? "✓" : "";
+    selectAction.textContent = selected ? "Deselect" : "Select";
+  }
+
+  function toggleThisFileSelection() {
+    toggleDriveFileSelection(file, row);
+    syncSelectionControls();
+  }
+
+  // Circular button
+  selectButton.addEventListener("click", event => {
+    event.stopPropagation();
+    toggleThisFileSelection();
+  });
+
+  // Three-dot menu toggle
+  menuButton.addEventListener("click", event => {
+    event.stopPropagation();
+
+    const willOpen = !menu.classList.contains("open");
+
+    document.querySelectorAll(".drive-file-menu.open")
+      .forEach(openMenu => {
+        openMenu.classList.remove("open");
+
+        const owner = openMenu.parentElement
+          ?.querySelector(".drive-file-menu-button");
+
+        if (owner) {
+          owner.setAttribute("aria-expanded", "false");
         }
-
-        openDriveFilePreview(file, email);
       });
 
-      // Touch long-press selects the file.
-      row.addEventListener("pointerdown", event => {
-        if (event.pointerType !== "touch") return;
+    menu.classList.toggle("open", willOpen);
+    menuButton.setAttribute("aria-expanded", String(willOpen));
+  });
 
-        driveLongPressTriggered = false;
+  // Preview action
+  previewAction.addEventListener("click", event => {
+    event.stopPropagation();
+    closeFileMenu();
+    openDriveFilePreview(file, email);
+  });
 
-        driveLongPressTimer = setTimeout(() => {
-          driveLongPressTriggered = true;
-          toggleDriveFileSelection(file, row);
-        }, 550);
-      });
+  // Select / deselect action
+  selectAction.addEventListener("click", event => {
+    event.stopPropagation();
+    toggleThisFileSelection();
+  });
 
-      row.addEventListener("pointerup", () => {
-        clearTimeout(driveLongPressTimer);
-      });
+  // Open in Google Drive
+  openAction.addEventListener("click", event => {
+    event.stopPropagation();
+    closeFileMenu();
+  });
 
-      row.addEventListener("pointercancel", () => {
-        clearTimeout(driveLongPressTimer);
-      });
+  menu.append(previewAction, selectAction, openAction);
+  menuWrap.append(menuButton, menu);
 
-      // Right-click selects the file.
-      row.addEventListener("contextmenu", event => {
-        event.preventDefault();
-        toggleDriveFileSelection(file, row);
-      });
+  row.append(selectButton, info, menuWrap);
 
-      // Keyboard: Enter opens; Space selects.
-      row.addEventListener("keydown", event => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          openDriveFilePreview(file, email);
-        }
+  // Normal tap opens preview
+  row.addEventListener("click", () => {
+    if (driveLongPressTriggered) {
+      driveLongPressTriggered = false;
+      return;
+    }
 
-        if (event.key === " ") {
-          event.preventDefault();
-          toggleDriveFileSelection(file, row);
-        }
-      });
+    openDriveFilePreview(file, email);
+  });
 
-      list.appendChild(row);
-    });
+  // Touch long-press selects file
+  row.addEventListener("pointerdown", event => {
+    if (
+      event.pointerType !== "touch" ||
+      event.target.closest("button, a")
+    ) return;
+
+    driveLongPressTriggered = false;
+
+    driveLongPressTimer = setTimeout(() => {
+      driveLongPressTriggered = true;
+      toggleThisFileSelection();
+    }, 550);
+  });
+
+  row.addEventListener("pointerup", () => {
+    clearTimeout(driveLongPressTimer);
+  });
+
+  row.addEventListener("pointercancel", () => {
+    clearTimeout(driveLongPressTimer);
+  });
+
+  row.addEventListener("pointerleave", () => {
+    clearTimeout(driveLongPressTimer);
+  });
+
+  // Right-click selection
+  row.addEventListener("contextmenu", event => {
+    if (event.target.closest("button, a")) return;
+
+    event.preventDefault();
+    toggleThisFileSelection();
+  });
+
+  // Keyboard controls
+  row.addEventListener("keydown", event => {
+    if (event.target !== row) return;
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      openDriveFilePreview(file, email);
+    }
+
+    if (event.key === " ") {
+      event.preventDefault();
+      toggleThisFileSelection();
+    }
+  });
+
+  list.appendChild(row);
+  syncSelectionControls();
+});
 
   } catch (error) {
     console.error("Google Drive listing failed:", error);
@@ -2377,6 +2615,22 @@ document.addEventListener("click", e => {
   }
 });
 
+  document.addEventListener("click", event => {
+  if (event.target.closest(".drive-file-menu-wrap")) return;
+
+  document.querySelectorAll(".drive-file-menu.open")
+    .forEach(menu => {
+      menu.classList.remove("open");
+
+      const button = menu.parentElement
+        ?.querySelector(".drive-file-menu-button");
+
+      if (button) {
+        button.setAttribute("aria-expanded", "false");
+      }
+    });
+});
+  
 document.getElementById("chooseFiles")
   .addEventListener("click", () => fileInput.click());
 
