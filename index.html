@@ -2522,6 +2522,82 @@ document.getElementById("driveDetailsOverlay")
 
 document.getElementById("deleteSelectedDriveFiles")
   .addEventListener("click", trashSelectedDriveFiles);
+
+function applyDriveFileView() {
+  const list = document.getElementById("driveFileList");
+  const search = document.getElementById("driveFileSearch");
+  const sort = document.getElementById("driveFileSort");
+
+  const query = search.value.trim().toLowerCase();
+  const mode = sort.value;
+
+  const rows = Array.from(
+    list.querySelectorAll(".drive-file-row")
+  );
+
+  const filtered = rows.filter(row => {
+    const name = row.dataset.name || "";
+    const type = row.dataset.type || "";
+    const extension = row.dataset.extension || "";
+
+    return (
+      !query ||
+      name.includes(query) ||
+      type.includes(query) ||
+      extension.includes(query)
+    );
+  });
+
+  filtered.sort((a, b) => {
+    const nameA = a.dataset.name || "";
+    const nameB = b.dataset.name || "";
+    const typeA = a.dataset.extension || a.dataset.type || "";
+    const typeB = b.dataset.extension || b.dataset.type || "";
+    const sizeA = Number(a.dataset.size) || 0;
+    const sizeB = Number(b.dataset.size) || 0;
+    const dateA = Date.parse(a.dataset.modified || "") || 0;
+    const dateB = Date.parse(b.dataset.modified || "") || 0;
+
+    switch (mode) {
+      case "modified-asc":
+        return dateA - dateB;
+      case "modified-desc":
+        return dateB - dateA;
+      case "name-asc":
+        return nameA.localeCompare(nameB);
+      case "name-desc":
+        return nameB.localeCompare(nameA);
+      case "size-asc":
+        return sizeA - sizeB;
+      case "size-desc":
+        return sizeB - sizeA;
+      case "type-asc":
+        return typeA.localeCompare(typeB);
+      default:
+        return 0;
+    }
+  });
+
+  rows.forEach(row => {
+    row.style.display = "none";
+  });
+
+  filtered.forEach(row => {
+    row.style.display = "";
+    list.appendChild(row);
+  });
+
+  let message = document.getElementById("driveNoSearchResults");
+
+  if (!message) {
+    message = document.createElement("p");
+    message.id = "driveNoSearchResults";
+    message.textContent = "No matching files found.";
+    list.appendChild(message);
+  }
+
+  message.hidden = filtered.length > 0;
+}
   
 async function loadDriveFiles() {
   const select = document.getElementById("driveAccountSelect");
@@ -2562,6 +2638,17 @@ async function loadDriveFiles() {
   row.setAttribute("role", "group");
   row.setAttribute("tabindex", "0");
 
+const fileName = file.name || "Unnamed file";
+const extension = fileName.includes(".")
+  ? fileName.split(".").pop().toLowerCase()
+  : "";
+
+row.dataset.name = fileName.toLowerCase();
+row.dataset.type = (file.mimeType || "").toLowerCase();
+row.dataset.extension = extension;
+row.dataset.size = file.size || "0";
+row.dataset.modified = file.modifiedTime || "";
+      
   // Circular selection button
   const selectButton = document.createElement("button");
   selectButton.type = "button";
@@ -2795,6 +2882,8 @@ deleteAction.addEventListener("click", async event => {
   syncSelectionControls();
 });
 
+  applyDriveFileView();
+    
   } catch (error) {
     console.error("Google Drive listing failed:", error);
     list.textContent = "Unable to load files: " + error.message;
@@ -2804,6 +2893,12 @@ deleteAction.addEventListener("click", async event => {
 document.getElementById("clearDriveSelection")
   .addEventListener("click", clearDriveSelection);
 
+  document.getElementById("driveFileSearch")
+  .addEventListener("input", applyDriveFileView);
+
+document.getElementById("driveFileSort")
+  .addEventListener("change", applyDriveFileView);
+  
 /* GOOGLE OAUTH CONNECTION */
 
 document.getElementById("connectGoogleDrive")
