@@ -417,6 +417,55 @@ async function handleGoogleDriveFileContent(env, body) {
   });
 }
 
+async function handleGoogleDriveTrash(env, body) {
+  const email =
+    typeof body.email === "string"
+      ? body.email.toLowerCase().trim()
+      : "";
+
+  const fileId =
+    typeof body.fileId === "string"
+      ? body.fileId.trim()
+      : "";
+
+  if (!email || !fileId) {
+    return json({
+      error: "Google account and file ID are required."
+    }, 400);
+  }
+
+  const accessToken = await getGoogleAccessToken(env, email);
+
+  const response = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        trashed: true
+      })
+    }
+  );
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    return json({
+      error: data.error?.message || "Unable to move file to Trash."
+    }, response.status);
+  }
+
+  return json({
+    success: true,
+    trashed: true,
+    fileId: data.id,
+    name: data.name
+  });
+}
+
 function redirectToFrontend(status, email = "") {
   const url = new URL(FRONTEND_URL);
 
@@ -1387,6 +1436,9 @@ export default {
 
         case "googleDriveFileContent":
           return await handleGoogleDriveFileContent(env, body);
+
+        case "googleDriveTrash":
+          return await handleGoogleDriveTrash(env, body);
           
         case "googleDisconnect":
           return await handleGoogleDisconnect(env, body);
