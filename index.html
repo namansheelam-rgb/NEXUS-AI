@@ -972,59 +972,56 @@ textarea::placeholder { color:#718597; }
   color:var(--text);
 }
 
-.drive-preview-content iframe {
-  display:block;
-  flex:1 1 100%;
+.pdf-preview {
+  display:flex;
+  flex-direction:column;
   width:100%;
   height:100%;
-  min-width:0;
   min-height:0;
-  border:0;
-  background:white;
-}
-  
-.drive-preview-content img {
-  max-width:100%;
-  max-height:100%;
-  object-fit:contain;
+  gap:10px;
 }
 
-.drive-preview-content video {
-  max-width:100%;
-  max-height:100%;
+.pdf-toolbar {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:9px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:8px;
+  color:var(--text);
 }
 
-.drive-preview-content audio {
-  width:min(500px,100%);
+.pdf-toolbar button {
+  padding:7px 12px;
+  border:1px solid var(--border);
+  border-radius:7px;
+  background:transparent;
+  color:var(--text);
+  cursor:pointer;
 }
 
-.drive-preview-content pre {
-  width:100%;
-  height:100%;
-  margin:0;
+.pdf-pages {
+  flex:1;
+  min-height:0;
   overflow:auto;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  font-size:13px;
-  line-height:1.6;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:14px;
+  padding:10px;
+  background:#252525;
+  border-radius:8px;
 }
 
-.drive-preview-message {
-  text-align:center;
-  color:var(--muted);
-  line-height:1.6;
-}
-
-@media(max-width:700px) {
-  .drive-preview-overlay {
-    padding:0;
-  }
-
-  .drive-preview-window {
-    width:100%;
-    height:100%;
-    max-height:100%;
-    border-radius:0;
+.pdf-pages canvas {
+  display:block;
+  max-width:100%;
+  height:auto;
+  background:white;
+  box-shadow:0 2px 12px rgba(0,0,0,.3);
   }
 }
 
@@ -1834,7 +1831,151 @@ function toggleDriveFileSelection(file, row) {
 
   updateDriveSelectionUI();
 }
+  
+async function renderPdfPreview(blob, content) {
+  const pdfjsLib = await import(
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs"
+  );
 
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+
+  const pdfData = await blob.arrayBuffer();
+
+  const pdf = await pdfjsLib.getDocument({
+    data: pdfData
+  }).promise;
+
+  content.innerHTML = "";
+
+  const viewer = document.createElement("div");
+  viewer.className = "pdf-preview";
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "pdf-toolbar";
+
+  const previous = document.createElement("button");
+  previous.textContent = "Previous";
+
+  const pageInfo = document.createElement("span");
+
+  const next = document.createElement("button");
+  next.textContent = "Next";
+
+  const zoomOut = document.createElement("button");
+  zoomOut.textContent = "−";
+
+  const zoomIn = document.createElement("button");
+  zoomIn.textContent = "+";
+
+  const fitWidth = document.createElement("button");
+  fitWidth.textContent = "Fit width";
+
+  toolbar.append(
+    previous,
+    pageInfo,
+    next,
+    zoomOut,
+    zoomIn,
+    fitWidth
+  );
+
+  const pages = document.createElement("div");
+  pages.className = "pdf-pages";
+
+  viewer.append(toolbar, pages);
+  content.appendChild(viewer);
+
+  let currentPage = 1;
+  let zoom = 1;
+  let fitMode = true;
+
+  async function renderPage() {
+    pages.innerHTML = "";
+
+    pageInfo.textContent =
+      `Page ${currentPage} of ${pdf.numPages}`;
+
+    previous.disabled = currentPage <= 1;
+    next.disabled = currentPage >= pdf.numPages;
+
+    const page = await pdf.getPage(currentPage);
+
+    const baseViewport = page.getViewport({ scale: 1 });
+
+    const availableWidth = Math.max(
+      200,
+      pages.clientWidth - 20
+    );
+
+    const fitScale = availableWidth / baseViewport.width;
+
+    const scale = fitMode ? fitScale : fitScale * zoom;
+
+    const viewport = page.getViewport({ scale });
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+
+    const outputScale = window.devicePixelRatio || 1;
+
+    canvas.width = Math.floor(
+      viewport.width * outputScale
+    );
+
+    canvas.height = Math.floor(
+      viewport.height * outputScale
+    );
+
+    canvas.style.width = `${viewport.width}px`;
+    canvas.style.height = `${viewport.height}px`;
+
+    await page.render({
+      canvasContext: context,
+      viewport: viewport,
+      transform: outputScale !== 1
+        ? [outputScale, 0, 0, outputScale, 0, 0]
+        : null
+    }).promise;
+
+    pages.appendChild(canvas);
+  }
+
+  previous.addEventListener("click", async () => {
+    if (currentPage > 1) {
+      currentPage--;
+      await renderPage();
+    }
+  });
+
+  next.addEventListener("click", async () => {
+    if (currentPage < pdf.numPages) {
+      currentPage++;
+      await renderPage();
+    }
+  });
+
+  zoomIn.addEventListener("click", async () => {
+    fitMode = false;
+    zoom = Math.min(zoom + 0.2, 3);
+    await renderPage();
+  });
+
+  zoomOut.addEventListener("click", async () => {
+    fitMode = false;
+    zoom = Math.max(zoom - 0.2, 0.4);
+    await renderPage();
+  });
+
+  fitWidth.addEventListener("click", async () => {
+    fitMode = true;
+    zoom = 1;
+    await renderPage();
+  });
+
+  await renderPage();
+}
+  
 async function openDriveFilePreview(file, email) {
   if (file.mimeType === "application/vnd.google-apps.folder") {
     alert("Folder navigation will be implemented in the next Files development stage.");
@@ -1877,11 +2018,8 @@ async function openDriveFilePreview(file, email) {
     content.innerHTML = "";
 
     if (contentType === "application/pdf") {
-      const viewer = document.createElement("iframe");
-      viewer.src = activeDrivePreviewUrl + "#view=FitH";
-      viewer.title = file.name || "PDF preview";
-      content.appendChild(viewer);
-
+  await renderPdfPreview(blob, content);
+      
     } else if (contentType.startsWith("image/")) {
       const image = document.createElement("img");
       image.src = activeDrivePreviewUrl;
@@ -2023,7 +2161,7 @@ async function loadDriveFiles() {
           return;
         }
 
-        openDriveFilePreview(file, email);
+        (file, email);
       });
 
       // Touch long-press selects the file.
