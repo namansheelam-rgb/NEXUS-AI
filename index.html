@@ -1332,18 +1332,28 @@ textarea::placeholder { color:#718597; }
 
     <button id="refreshDriveFiles">↻ Refresh</button>
   </div>
+  
+<div class="files-toolbar">
+  <select id="driveAccountSelect">
+    <option value="">Select Google account</option>
+  </select>
 
-  <div class="files-toolbar">
-    <select id="driveAccountSelect">
-      <option value="">Select Google account</option>
-    </select>
+  <input
+    type="search"
+    id="driveFileSearch"
+    placeholder="Search files..."
+  >
 
-    <input
-      type="search"
-      id="driveFileSearch"
-      placeholder="Search files..."
-    >
-  </div>
+  <select id="driveFileSort" aria-label="Sort files">
+    <option value="modified-desc">Last modified (newest)</option>
+    <option value="modified-asc">Last modified (oldest)</option>
+    <option value="name-asc">Name (A–Z)</option>
+    <option value="name-desc">Name (Z–A)</option>
+    <option value="size-desc">Largest first</option>
+    <option value="size-asc">Smallest first</option>
+    <option value="type-asc">File type</option>
+  </select>
+</div>
 
 <div class="drive-selection-bar" id="driveSelectionBar" hidden>
   <span id="driveSelectionCount">0 selected</span>
