@@ -2341,7 +2341,178 @@ document.addEventListener("keydown", event => {
     closeDriveFilePreview();
   }
 });
+  
+/* ==========================================
+   FILE DETAILS AND GOOGLE DRIVE TRASH
+========================================== */
 
+function formatDriveFileSize(bytes) {
+  if (bytes === undefined || bytes === null) return "Unavailable";
+
+  const size = Number(bytes);
+
+  if (!Number.isFinite(size)) return "Unavailable";
+  if (size === 0) return "0 bytes";
+
+  const units = ["Bytes", "KB", "MB", "GB", "TB"];
+  const index = Math.min(
+    Math.floor(Math.log(size) / Math.log(1024)),
+    units.length - 1
+  );
+
+  return `${(size / Math.pow(1024, index)).toFixed(2)} ${units[index]}`;
+}
+
+function showDriveFileDetails(file) {
+  const overlay = document.getElementById("driveDetailsOverlay");
+  const content = document.getElementById("driveDetailsContent");
+
+  content.innerHTML = "";
+
+  const details = [
+    ["Name", file.name || "Unnamed file"],
+    ["File type", file.mimeType || "Unknown"],
+    ["File size", formatDriveFileSize(file.size)],
+    [
+      "Last modified",
+      file.modifiedTime
+        ? new Date(file.modifiedTime).toLocaleString()
+        : "Unavailable"
+    ],
+    ["File ID", file.id || "Unavailable"]
+  ];
+
+  details.forEach(([label, value]) => {
+    const item = document.createElement("div");
+    item.className = "drive-details-item";
+
+    const heading = document.createElement("small");
+    heading.textContent = label;
+
+    const text = document.createElement("span");
+    text.textContent = value;
+
+    item.append(heading, text);
+    content.appendChild(item);
+  });
+
+  if (file.webViewLink) {
+    const linkItem = document.createElement("div");
+    linkItem.className = "drive-details-item";
+
+    const heading = document.createElement("small");
+    heading.textContent = "Google Drive";
+
+    const link = document.createElement("a");
+    link.href = file.webViewLink;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Open in Google Drive";
+    link.style.color = "var(--cyan)";
+
+    linkItem.append(heading, link);
+    content.appendChild(linkItem);
+  }
+
+  overlay.hidden = false;
+}
+
+function closeDriveFileDetails() {
+  document.getElementById("driveDetailsOverlay").hidden = true;
+}
+
+async function trashDriveFile(file, email) {
+  const confirmed = confirm(
+    `Move "${file.name || "this file"}" to Google Drive Trash?`
+  );
+
+  if (!confirmed) return false;
+
+  const response = await workerRequest({
+    action: "googleDriveTrash",
+    email: email,
+    fileId: file.id
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.error || "Unable to move file to Trash.");
+  }
+
+  return true;
+}
+
+async function trashSelectedDriveFiles() {
+  const email = document.getElementById("driveAccountSelect").value;
+  const files = Array.from(selectedDriveFiles.values());
+
+  if (!email || files.length === 0) return;
+
+  const confirmed = confirm(
+    `Move ${files.length} selected file(s) to Google Drive Trash?`
+  );
+
+  if (!confirmed) return;
+
+  const button = document.getElementById("deleteSelectedDriveFiles");
+  button.disabled = true;
+  button.textContent = "Deleting...";
+
+  let deleted = 0;
+  const failures = [];
+
+  try {
+    for (const file of files) {
+      try {
+        const response = await workerRequest({
+          action: "googleDriveTrash",
+          email: email,
+          fileId: file.id
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || "Deletion failed.");
+        }
+
+        deleted++;
+      } catch (error) {
+        failures.push(`${file.name}: ${error.message}`);
+      }
+    }
+
+    await loadDriveFiles();
+
+    let message = `${deleted} file(s) moved to Google Drive Trash.`;
+
+    if (failures.length) {
+      message += `\n\n${failures.length} file(s) could not be deleted:\n`;
+      message += failures.join("\n");
+    }
+
+    alert(message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Delete selected";
+  }
+}
+
+document.getElementById("closeDriveDetails")
+  .addEventListener("click", closeDriveFileDetails);
+
+document.getElementById("driveDetailsOverlay")
+  .addEventListener("click", event => {
+    if (event.target.id === "driveDetailsOverlay") {
+      closeDriveFileDetails();
+    }
+  });
+
+document.getElementById("deleteSelectedDriveFiles")
+  .addEventListener("click", trashSelectedDriveFiles);
+  
 async function loadDriveFiles() {
   const select = document.getElementById("driveAccountSelect");
   const list = document.getElementById("driveFileList");
@@ -2413,14 +2584,23 @@ async function loadDriveFiles() {
 
   const menu = document.createElement("div");
   menu.className = "drive-file-menu";
+  
+const previewAction = document.createElement("button");
+previewAction.type = "button";
+previewAction.textContent = "Preview";
 
-  const previewAction = document.createElement("button");
-  previewAction.type = "button";
-  previewAction.textContent = "Preview";
+const detailsAction = document.createElement("button");
+detailsAction.type = "button";
+detailsAction.textContent = "File details";
 
-  const selectAction = document.createElement("button");
-  selectAction.type = "button";
-  selectAction.textContent = "Select";
+const selectAction = document.createElement("button");
+selectAction.type = "button";
+selectAction.textContent = "Select";
+
+const deleteAction = document.createElement("button");
+deleteAction.type = "button";
+deleteAction.textContent = "Move to Trash";
+deleteAction.className = "danger";
 
   const openAction = document.createElement("a");
   openAction.textContent = "Open in Google Drive";
@@ -2493,13 +2673,50 @@ async function loadDriveFiles() {
     toggleThisFileSelection();
   });
 
+// File details action
+detailsAction.addEventListener("click", event => {
+  event.stopPropagation();
+  closeFileMenu();
+  showDriveFileDetails(file);
+});
+
+// Individual file deletion
+deleteAction.addEventListener("click", async event => {
+  event.stopPropagation();
+  closeFileMenu();
+
+  try {
+    const deleted = await trashDriveFile(file, email);
+
+    if (deleted) {
+      selectedDriveFiles.delete(file.id);
+      row.remove();
+      updateDriveSelectionUI();
+
+      if (!document.querySelector(".drive-file-row")) {
+        document.getElementById("driveFileList").textContent =
+          "No accessible files found in this account.";
+      }
+    }
+  } catch (error) {
+    alert("Unable to delete file: " + error.message);
+  }
+});
+      
   // Open in Google Drive
   openAction.addEventListener("click", event => {
     event.stopPropagation();
     closeFileMenu();
   });
 
-  menu.append(previewAction, selectAction, openAction);
+  menu.append(
+  previewAction,
+  detailsAction,
+  selectAction,
+  deleteAction,
+  openAction
+);
+      
   menuWrap.append(menuButton, menu);
 
   row.append(selectButton, info, menuWrap);
