@@ -3523,35 +3523,68 @@ function addMessage(text, type, save = true, attachments = []) {
   }
 
   const body = document.createElement("div");
-  body.textContent = text;
-  bubble.appendChild(body);
+body.textContent = text;
+bubble.appendChild(body);
 
-  if (type === "user") {
-    const avatar = document.createElement("div");
-    avatar.className = "message-avatar user-avatar";
+if (type === "user" && attachments.length) {
+  const attachmentContainer = document.createElement("div");
+  attachmentContainer.className = "message-attachments";
 
-    if (profilePhoto) {
-      const img = document.createElement("img");
-      img.src = profilePhoto;
-      img.alt = "Your profile";
-      avatar.appendChild(img);
+  attachments.forEach(file => {
+    const isImage = (file.mimeType || "").startsWith("image/");
+
+    if (isImage) {
+      const image = document.createElement("img");
+      image.className = "message-attachment-image";
+      image.alt = file.name || "Attached image";
+      image.loading = "lazy";
+      image.src = "";
+
+      image.addEventListener("click", () => {
+        openDriveFilePreview(file, file.email);
+      });
+
+      attachmentContainer.appendChild(image);
+
+      workerRequest({
+        action: "googleDriveFileContent",
+        email: file.email,
+        fileId: file.id
+      })
+        .then(response => response.blob())
+        .then(blob => {
+          image.src = URL.createObjectURL(blob);
+        })
+        .catch(error => {
+          image.alt = "Unable to load image: " + file.name;
+          console.error("Attachment image failed:", error);
+        });
+
     } else {
-      avatar.textContent = "S";
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "message-attachment-card";
+
+      const icon = document.createElement("span");
+      icon.className = "message-attachment-icon";
+      icon.textContent = "📄";
+
+      const name = document.createElement("span");
+      name.className = "message-attachment-name";
+      name.textContent = file.name || "Attached document";
+
+      card.append(icon, name);
+
+      card.addEventListener("click", () => {
+        openDriveFilePreview(file, file.email);
+      });
+
+      attachmentContainer.appendChild(card);
     }
+  });
 
-    row.append(bubble, avatar);
-  } else {
-    row.appendChild(bubble);
-  }
-
-  chat.appendChild(row);
-
-if (save) saveMessage(type, text, attachments);
-
-  scrollChatToBottom();
-  return body;
+  bubble.appendChild(attachmentContainer);
 }
-
 
 /* ==========================================
    SEND MESSAGE — CLOUD CONNECTED
