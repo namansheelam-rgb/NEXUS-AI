@@ -311,6 +311,112 @@ async function handleGoogleDriveList(env, body) {
   });
 }
 
+async function handleGoogleDriveFileContent(env, body) {
+  const email =
+    typeof body.email === "string"
+      ? body.email.toLowerCase().trim()
+      : "";
+
+  const fileId =
+    typeof body.fileId === "string"
+      ? body.fileId.trim()
+      : "";
+
+  if (!email || !fileId) {
+    return json({
+      error: "Google account and file ID are required."
+    }, 400);
+  }
+
+  const accessToken = await getGoogleAccessToken(env, email);
+
+  const headers = {
+    Authorization: `Bearer ${accessToken}`
+  };
+
+  // Retrieve the actual file metadata.
+  const metadataUrl = new URL(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`
+  );
+
+  metadataUrl.searchParams.set(
+    "fields",
+    "id,name,mimeType"
+  );
+
+  const metadataResponse = await fetch(metadataUrl.toString(), {
+    headers
+  });
+
+  const metadata = await metadataResponse.json();
+
+  if (!metadataResponse.ok) {
+    return json({
+      error: metadata.error?.message || "Unable to retrieve file metadata."
+    }, metadataResponse.status);
+  }
+
+  if (metadata.mimeType === "application/vnd.google-apps.folder") {
+    return json({
+      error: "Folders cannot be previewed as files."
+    }, 400);
+  }
+
+  const workspaceTypes = [
+    "application/vnd.google-apps.document",
+    "application/vnd.google-apps.spreadsheet",
+    "application/vnd.google-apps.presentation",
+    "application/vnd.google-apps.drawing"
+  ];
+
+  let contentUrl;
+
+  if (workspaceTypes.includes(metadata.mimeType)) {
+    contentUrl = new URL(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/export`
+    );
+
+    contentUrl.searchParams.set("mimeType", "application/pdf");
+  } else {
+    contentUrl = new URL(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`
+    );
+
+    contentUrl.searchParams.set("alt", "media");
+  }
+
+  const fileResponse = await fetch(contentUrl.toString(), {
+    headers
+  });
+
+  if (!fileResponse.ok) {
+    const errorData = await fileResponse.json().catch(() => ({}));
+
+    return json({
+      error: errorData.error?.message || "Unable to retrieve file content."
+    }, fileResponse.status);
+  }
+
+  const contentType = workspaceTypes.includes(metadata.mimeType)
+    ? "application/pdf"
+    : fileResponse.headers.get("Content-Type") || metadata.mimeType;
+
+  const filename = encodeURIComponent(
+    metadata.name || "nexus-file"
+  );
+
+  return new Response(fileResponse.body, {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": contentType,
+      "Content-Disposition": `inline; filename*=UTF-8''${filename}`,
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
+}
+
 function redirectToFrontend(status, email = "") {
   const url = new URL(FRONTEND_URL);
 
@@ -1278,6 +1384,9 @@ export default {
 
         case "googleDriveList":
           return await handleGoogleDriveList(env, body);
+
+        case "googleDriveFileContent":
+          return await handleGoogleDriveFileContent(env, body);
           
         case "googleDisconnect":
           return await handleGoogleDisconnect(env, body);
