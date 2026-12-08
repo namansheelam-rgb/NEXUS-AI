@@ -3571,10 +3571,47 @@ function addMessage(text, type, save = true, attachments = []) {
         card.type = "button";
         card.className = "message-attachment-card";
 
-        const icon = document.createElement("span");
-        icon.className = "message-attachment-icon";
-        icon.textContent = "📄";
+const icon = document.createElement("span");
+icon.className = "message-attachment-icon";
 
+const mime = (file.mimeType || "").toLowerCase();
+const extension = (file.name || "").split(".").pop().toLowerCase();
+
+if (mime === "application/pdf" || extension === "pdf") {
+  icon.textContent = "📕";
+} else if (
+  mime.includes("word") ||
+  ["doc", "docx", "odt", "rtf"].includes(extension)
+) {
+  icon.textContent = "📘";
+} else if (
+  mime.includes("spreadsheet") ||
+  mime.includes("excel") ||
+  ["xls", "xlsx", "csv", "ods"].includes(extension)
+) {
+  icon.textContent = "📗";
+} else if (
+  mime.includes("presentation") ||
+  mime.includes("powerpoint") ||
+  ["ppt", "pptx", "odp"].includes(extension)
+) {
+  icon.textContent = "📙";
+} else if (mime.startsWith("video/")) {
+  icon.textContent = "🎬";
+} else if (mime.startsWith("audio/")) {
+  icon.textContent = "🎵";
+} else if (
+  ["zip", "rar", "7z", "tar", "gz"].includes(extension)
+) {
+  icon.textContent = "🗜️";
+} else if (
+  mime.startsWith("text/") ||
+  ["txt", "md", "json", "xml", "html", "js", "css"].includes(extension)
+) {
+  icon.textContent = "📝";
+} else {
+  icon.textContent = "📎";
+}
         const name = document.createElement("span");
         name.className = "message-attachment-name";
         name.textContent = file.name || "Attached document";
