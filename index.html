@@ -996,6 +996,95 @@ textarea::placeholder { color:#718597; }
   padding:8px 12px;
   cursor:pointer;
 }
+
+.drive-selection-actions {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.drive-selection-bar button.danger {
+  color:#ff9292;
+  border-color:#713b43;
+}
+
+.drive-selection-bar button.danger:hover {
+  background:rgba(255,100,100,.10);
+}
+
+.drive-file-menu button.danger {
+  color:#ff9292;
+}
+
+.drive-file-menu button.danger:hover {
+  background:rgba(255,100,100,.12);
+}
+
+.drive-details {
+  position:fixed;
+  inset:0;
+  z-index:11000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:rgba(0,0,0,.78);
+  backdrop-filter:blur(10px);
+}
+
+.drive-details[hidden] {
+  display:none;
+}
+
+.drive-details-window {
+  width:min(460px,100%);
+  max-height:85vh;
+  overflow:auto;
+  padding:22px;
+  background:#0c1722;
+  border:1px solid #28506a;
+  border-radius:15px;
+  box-shadow:0 20px 70px #000a;
+}
+
+.drive-details-window h3 {
+  color:var(--cyan);
+  margin:0 0 18px;
+}
+
+.drive-details-grid {
+  display:grid;
+  gap:13px;
+}
+
+.drive-details-item {
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+
+.drive-details-item small {
+  display:block;
+  color:var(--muted);
+  margin-bottom:5px;
+  font-size:11px;
+}
+
+.drive-details-item span {
+  display:block;
+  color:var(--text);
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+
+.drive-details-close {
+  width:100%;
+  margin-top:18px;
+  padding:10px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:transparent;
+  color:var(--text);
+}
   
 .drive-preview-overlay {
   position:fixed;
@@ -1256,12 +1345,19 @@ textarea::placeholder { color:#718597; }
     >
   </div>
 
-    <div class="drive-selection-bar" id="driveSelectionBar" hidden>
-    <span id="driveSelectionCount">0 selected</span>
+<div class="drive-selection-bar" id="driveSelectionBar" hidden>
+  <span id="driveSelectionCount">0 selected</span>
+  <div class="drive-selection-actions">
+    
+    <button id="deleteSelectedDriveFiles" type="button" class="danger">
+      Delete selected
+    </button>
+
     <button id="clearDriveSelection" type="button">
       Clear selection
     </button>
   </div>
+</div>
   
   <div id="driveFileList" aria-live="polite">
     <p>Select a Google account to browse its files.</p>
