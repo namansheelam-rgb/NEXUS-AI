@@ -3585,40 +3585,7 @@ async function sendMessage() {
       uploadedFiles.push(cached.file);
       scrollChatToBottom();
     }
-
-    let messageForAI = message;
-
-    if (uploadedFiles.length) {
-      
-    const attachmentsToUpload = [...selectedAttachments];
-    const uploadedFiles = [];
-
-    for (let i = 0; i < attachmentsToUpload.length; i++) {
-      const file = attachmentsToUpload[i];
-
-      let cached = uploadedAttachmentCache.get(file);
-
-      if (!cached || cached.account !== destinationEmail) {
-        responseBody.textContent =
-          `Uploading attachment ${i + 1} of ${attachmentsToUpload.length}: ${file.name}`;
-
-        const uploadedFile = await uploadAttachmentToDrive(
-          file,
-          destinationEmail
-        );
-
-        cached = {
-          account: destinationEmail,
-          file: uploadedFile
-        };
-
-        uploadedAttachmentCache.set(file, cached);
-      }
-
-      uploadedFiles.push(cached.file);
-      scrollChatToBottom();
-    }
-
+    
     let messageForAI = message;
 
     if (uploadedFiles.length) {
@@ -3676,7 +3643,6 @@ async function sendMessage() {
           "\n--- END PDF ---\n";
 
         pdfSections.push(section);
-
         remainingBudget -= extracted.text.length;
       }
 
