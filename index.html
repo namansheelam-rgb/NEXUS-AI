@@ -3586,6 +3586,17 @@ if (type === "user" && attachments.length) {
   bubble.appendChild(attachmentContainer);
 }
 
+    row.appendChild(bubble);
+}
+
+chat.appendChild(row);
+
+if (save) saveMessage(type, text, attachments);
+
+scrollChatToBottom();
+return body;
+}
+  
 /* ==========================================
    SEND MESSAGE — CLOUD CONNECTED
 ========================================== */
