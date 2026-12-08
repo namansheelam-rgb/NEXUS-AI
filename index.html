@@ -1612,6 +1612,79 @@ async function uploadAttachmentToDrive(file, email) {
 
   return result.file;
 }
+
+async function extractPdfTextFromDrive(file, email, maxChars = 7000) {
+  const response = await workerRequest({
+    action: "googleDriveFileContent",
+    email: email,
+    fileId: file.id
+  });
+
+  const contentType =
+    response.headers.get("Content-Type") || "";
+
+  if (!contentType.toLowerCase().includes("application/pdf")) {
+    throw new Error("The retrieved file is not a PDF: " + file.name);
+  }
+
+  const blob = await response.blob();
+
+  const pdfjsLib = await import(
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs"
+  );
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+
+  const pdf = await pdfjsLib.getDocument({
+    data: await blob.arrayBuffer()
+  }).promise;
+
+  let extractedText = "";
+  let truncated = false;
+
+  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+    const page = await pdf.getPage(pageNumber);
+    const content = await page.getTextContent();
+
+    const pageText = content.items
+      .map(item => item.str || "")
+      .join(" ")
+      .trim();
+
+    if (!pageText) continue;
+
+    const remaining = maxChars - extractedText.length;
+
+    if (remaining <= 0) {
+      truncated = true;
+      break;
+    }
+
+    if (pageText.length > remaining) {
+      extractedText += pageText.slice(0, remaining);
+      truncated = true;
+      break;
+    }
+
+    extractedText +=
+      (extractedText ? "\n\n" : "") +
+      pageText;
+  }
+
+  if (!extractedText.trim()) {
+    throw new Error(
+      "No selectable text found in " + file.name +
+      ". It may be a scanned PDF requiring OCR."
+    );
+  }
+
+  return {
+    text: extractedText,
+    totalPages: pdf.numPages,
+    truncated
+  };
+}
   
 /* ==========================================
    NEXUS LIQUID METAL ANIMATION
