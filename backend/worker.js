@@ -350,6 +350,12 @@ async function handleGoogleDriveFileContent(env, body) {
 
   const metadata = await metadataResponse.json();
 
+console.log("NEXUS_IMAGE_METADATA", JSON.stringify({
+  filename: metadata.name,
+  mimeType: metadata.mimeType,
+  declaredSize: metadata.size
+}));
+  
   if (!metadataResponse.ok) {
     return json({
       error: metadata.error?.message || "Unable to retrieve file metadata."
@@ -507,6 +513,10 @@ async function handleGoogleDriveImageAnalysis(env, body) {
 
   const imageBuffer = await imageResponse.arrayBuffer();
 
+console.log("NEXUS_IMAGE_DOWNLOAD", JSON.stringify({
+  downloadedBytes: imageBuffer.byteLength
+}));
+  
   if (imageBuffer.byteLength > MAX_IMAGE_SIZE) {
     return json({
       error: "Images for visual analysis cannot exceed 10 MB."
@@ -565,6 +575,12 @@ async function handleGoogleDriveImageAnalysis(env, body) {
     }
   );
 
+console.log("NEXUS_VISION_RESPONSE", JSON.stringify({
+  model: "qwen/qwen3.8-27b",
+  status: groqResponse.status,
+  success: groqResponse.ok
+}));
+  
   const result = await groqResponse.json();
 
   if (!groqResponse.ok) {
@@ -584,6 +600,11 @@ async function handleGoogleDriveImageAnalysis(env, body) {
     }, 502);
   }
 
+console.log("NEXUS_VISION_COMPLETE", JSON.stringify({
+  filename: metadata.name,
+  analysisCharacters: analysis.length
+}));
+  
   return json({
     success: true,
     filename: metadata.name,
