@@ -3899,9 +3899,18 @@ const readableFiles = uploadedFiles.filter(file => {
   );
 });
 
-const unreadableFiles = uploadedFiles.filter(file =>
-  !readableFiles.includes(file)
+const imageFiles = uploadedFiles.filter(file =>
+  ["image/jpeg", "image/png", "image/webp"].includes(
+    (file.mimeType || "").toLowerCase()
+  )
 );
+
+const unreadableFiles = uploadedFiles.filter(file =>
+  !readableFiles.includes(file) &&
+  !imageFiles.includes(file)
+);
+
+const imageAnalysisSections = [];
 
 const extractedSections = [];
 
