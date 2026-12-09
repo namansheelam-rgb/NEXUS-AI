@@ -3723,6 +3723,18 @@ function scrollChatToBottom() {
   chat.scrollTop = chat.scrollHeight;
 }
 
+if (typeof mermaid !== "undefined") {
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "dark",
+    flowchart: {
+      htmlLabels: false,
+      curve: "basis"
+    }
+  });
+}
+  
 function renderMarkdown(element, text) {
   if (
     typeof marked !== "undefined" &&
