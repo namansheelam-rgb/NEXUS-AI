@@ -417,6 +417,181 @@ async function handleGoogleDriveFileContent(env, body) {
   });
 }
 
+async function handleGoogleDriveImageAnalysis(env, body) {
+  const email =
+    typeof body.email === "string"
+      ? body.email.toLowerCase().trim()
+      : "";
+
+  const fileId =
+    typeof body.fileId === "string"
+      ? body.fileId.trim()
+      : "";
+
+  const prompt =
+    typeof body.prompt === "string"
+      ? body.prompt.trim().slice(0, 2000)
+      : "Describe this image in detail. Read visible text, identify objects, explain diagrams and charts, and report important visual details.";
+
+  if (!email || !fileId) {
+    return json({
+      error: "Google account and file ID are required."
+    }, 400);
+  }
+
+  if (!env.GROQ_API_KEY) {
+    return json({
+      error: "Groq API key is not configured."
+    }, 500);
+  }
+
+  const accessToken = await getGoogleAccessToken(env, email);
+
+  const metadataUrl = new URL(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`
+  );
+
+  metadataUrl.searchParams.set("fields", "id,name,mimeType,size");
+
+  const metadataResponse = await fetch(metadataUrl.toString(), {
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    }
+  });
+
+  const metadata = await metadataResponse.json();
+
+  if (!metadataResponse.ok) {
+    return json({
+      error: metadata.error?.message || "Unable to retrieve image metadata."
+    }, metadataResponse.status);
+  }
+
+  const supportedImageTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!supportedImageTypes.includes(metadata.mimeType)) {
+    return json({
+      error: "Visual analysis currently supports JPEG, PNG and WebP images."
+    }, 415);
+  }
+
+  const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+
+  if (Number(metadata.size) > MAX_IMAGE_SIZE) {
+    return json({
+      error: "Images for visual analysis cannot exceed 10 MB."
+    }, 413);
+  }
+
+  const imageUrl = new URL(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`
+  );
+
+  imageUrl.searchParams.set("alt", "media");
+
+  const imageResponse = await fetch(imageUrl.toString(), {
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    }
+  });
+
+  if (!imageResponse.ok) {
+    return json({
+      error: "Unable to retrieve the image from Google Drive."
+    }, imageResponse.status);
+  }
+
+  const imageBuffer = await imageResponse.arrayBuffer();
+
+  if (imageBuffer.byteLength > MAX_IMAGE_SIZE) {
+    return json({
+      error: "Images for visual analysis cannot exceed 10 MB."
+    }, 413);
+  }
+
+  const bytes = new Uint8Array(imageBuffer);
+  let binary = "";
+
+  for (let offset = 0; offset < bytes.length; offset += 32768) {
+    binary += String.fromCharCode(
+      ...bytes.subarray(offset, offset + 32768)
+    );
+  }
+
+  const base64 = btoa(binary);
+  const dataUrl = `data:${metadata.mimeType};base64,${base64}`;
+
+  const groqResponse = await fetch(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${env.GROQ_API_KEY.trim()}`
+      },
+      body: JSON.stringify({
+        model: "qwen/qwen3.8-27b",
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text:
+                  "You are NEXUS's visual analysis engine. " +
+                  "Analyse the supplied image carefully. " +
+                  "Read visible text, describe objects and scenes, " +
+                  "interpret charts and diagrams where possible, " +
+                  "and distinguish clearly between observations and uncertainty.\n\n" +
+                  "User's request: " + prompt
+              },
+              {
+                type: "image_url",
+                image_url: {
+                  url: dataUrl
+                }
+              }
+            ]
+          }
+        ],
+        temperature: 0.2,
+        max_completion_tokens: 2048,
+        stream: false
+      })
+    }
+  );
+
+  const result = await groqResponse.json();
+
+  if (!groqResponse.ok) {
+    return json({
+      error:
+        result.error?.message ||
+        "The visual analysis service failed."
+    }, 502);
+  }
+
+  const analysis =
+    result.choices?.[0]?.message?.content;
+
+  if (typeof analysis !== "string" || !analysis.trim()) {
+    return json({
+      error: "The visual model returned no analysis."
+    }, 502);
+  }
+
+  return json({
+    success: true,
+    filename: metadata.name,
+    mimeType: metadata.mimeType,
+    analysis
+  });
+}
+
 async function handleGoogleDriveUpload(env, formData) {
   const email = formData.get("email");
   const file = formData.get("file");
