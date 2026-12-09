@@ -3889,75 +3889,101 @@ async function sendMessage() {
         (file.webViewLink ? ` | ${file.webViewLink}` : "")
       ).join("\n");
 
-      const pdfFiles = uploadedFiles.filter(file =>
-        file.mimeType === "application/pdf" ||
-        file.name.toLowerCase().endsWith(".pdf")
-      );
+const readableFiles = uploadedFiles.filter(file => {
+  const extension = (file.name || "").split(".").pop().toLowerCase();
 
-      const pdfSections = [];
+  return (
+    file.mimeType === "application/pdf" ||
+    extension === "pdf" ||
+    ["docx", "xlsx", "pptx"].includes(extension)
+  );
+});
 
-      const availableTextBudget = Math.min(
-        7000,
-        9500 - message.length - attachmentDetails.length - 500
-      );
+const unreadableFiles = uploadedFiles.filter(file =>
+  !readableFiles.includes(file)
+);
 
-      if (pdfFiles.length && availableTextBudget <= 0) {
-        throw new Error(
-          "Your message and attachment details leave insufficient room for PDF content."
-        );
-      }
+const extractedSections = [];
 
-      let remainingBudget = availableTextBudget;
+const availableTextBudget = Math.min(
+  7000,
+  9500 - message.length - attachmentDetails.length - 500
+);
 
-      for (let i = 0; i < pdfFiles.length; i++) {
-        const file = pdfFiles[i];
+if (readableFiles.length && availableTextBudget <= 0) {
+  throw new Error(
+    "Your message and attachment details leave insufficient room for extracted file content."
+  );
+}
 
-        if (remainingBudget <= 0) {
-          pdfSections.push(
-            `[PDF CONTENT OMITTED: ${file.name}. The available text limit was reached.]`
-          );
-          continue;
-        }
+let remainingBudget = availableTextBudget;
 
-        responseBody.textContent =
-          `Reading PDF ${i + 1} of ${pdfFiles.length}: ${file.name}`;
+for (let i = 0; i < readableFiles.length; i++) {
+  const file = readableFiles[i];
 
-        const extracted = await extractPdfTextFromDrive(
-          file,
-          destinationEmail,
-          remainingBudget
-        );
+  if (remainingBudget <= 0) {
+    extractedSections.push(
+      `[CONTENT OMITTED: ${file.name}. The available text limit was reached.]`
+    );
+    continue;
+  }
 
-        const section =
-          `\n--- PDF: ${file.name} ---\n` +
-          `Pages: ${extracted.totalPages}\n` +
-          `Extracted text:\n${extracted.text}` +
-          (extracted.truncated
-            ? "\n[PDF TEXT TRUNCATED: Only part of this document was extracted.]"
-            : "") +
-          "\n--- END PDF ---\n";
+  responseBody.textContent =
+    `Reading file ${i + 1} of ${readableFiles.length}: ${file.name}`;
 
-        pdfSections.push(section);
-        remainingBudget -= extracted.text.length;
-      }
+  const extension = (file.name || "").split(".").pop().toLowerCase();
 
-      const nonPdfFiles = uploadedFiles.filter(file =>
-        !pdfFiles.includes(file)
-      );
+  let extracted;
+  let section;
 
-      const nonPdfNotice = nonPdfFiles.length
-        ? "\n[Other attachments are stored in Drive but are not yet readable by NEXUS.]"
-        : "";
+  if (extension === "pdf" || file.mimeType === "application/pdf") {
+    extracted = await extractPdfTextFromDrive(
+      file,
+      destinationEmail,
+      remainingBudget
+    );
 
-      messageForAI =
-        (message ? message + "\n\n" : "") +
-        "[ATTACHMENTS UPLOADED TO GOOGLE DRIVE]\n" +
-        "Destination account: " + destinationEmail + "\n" +
-        attachmentDetails +
-        nonPdfNotice +
-        (pdfSections.length
-          ? "\n\n[EXTRACTED PDF CONTENT]\n" + pdfSections.join("\n")
-          : "");
+    section =
+      `\n--- PDF: ${file.name} ---\n` +
+      `Pages: ${extracted.totalPages}\n` +
+      `Extracted text:\n${extracted.text}`;
+
+  } else {
+    extracted = await extractOfficeTextFromDrive(
+      file,
+      destinationEmail,
+      remainingBudget
+    );
+
+    section =
+      `\n--- ${extension.toUpperCase()}: ${file.name} ---\n` +
+      `Extracted content:\n${extracted.text}`;
+  }
+
+  if (extracted.truncated) {
+    section += "\n[CONTENT TRUNCATED: Only part of this file was extracted.]";
+  }
+
+  section += `\n--- END ${extension.toUpperCase()} ---\n`;
+
+  extractedSections.push(section);
+  remainingBudget -= extracted.text.length;
+}
+
+const unreadableNotice = unreadableFiles.length
+  ? "\n[The following attachments were uploaded but are not yet supported for text extraction: " +
+    unreadableFiles.map(file => file.name).join(", ") + "]"
+  : "";
+
+messageForAI =
+  (message ? message + "\n\n" : "") +
+  "[ATTACHMENTS UPLOADED TO GOOGLE DRIVE]\n" +
+  "Destination account: " + destinationEmail + "\n" +
+  attachmentDetails +
+  unreadableNotice +
+  (extractedSections.length
+    ? "\n\n[EXTRACTED FILE CONTENT]\n" + extractedSections.join("\n")
+    : "");
 
       if (messageForAI.length > 10000) {
         throw new Error(
