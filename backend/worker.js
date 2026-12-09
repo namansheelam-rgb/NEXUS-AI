@@ -1481,6 +1481,18 @@ async function handleChat(env, body) {
     LIMIT 10
   `).bind(OWNER_ID).all();
 
+  const communicationProfile = await env.DB.prepare(`
+    SELECT preference_key, preference_value, confidence, source
+    FROM communication_profile
+    WHERE user_id = ?
+    ORDER BY confidence DESC, evidence_count DESC
+    LIMIT 30
+  `).bind(OWNER_ID).all();
+
+  const communicationProfileText = (communicationProfile.results || [])
+    .map(p => `- ${p.preference_key}: ${p.preference_value}`)
+    .join("\n");
+  
   const memoryText = (memories.results || [])
     .map(m => `[${m.category || "general"}] ${m.content}`)
     .join("\n");
@@ -1547,8 +1559,13 @@ MEMORY & CONTEXT:
 ${memoryText
   ? "Relevant stored memories:\n" + memoryText
   : "No stored long-term memories are available yet."}
-`;
 
+${communicationProfileText
+  ? "\nUser communication profile:\n" + communicationProfileText +
+    "\nApply these established preferences naturally. Explicit preferences take priority."
+  : ""}
+`;
+  
   const messages = [
     { role: "system", content: systemPrompt },
     ...(history.results || []).reverse().map(m => ({
