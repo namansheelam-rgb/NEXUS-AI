@@ -1227,14 +1227,18 @@ async function handleImport(env, body) {
 
 async function extractAndSaveMemories(env, conversationId) {
   try {
-    const history = await env.DB.prepare(`
-      SELECT role, content
-      FROM messages
-      WHERE conversation_id = ?
-      ORDER BY created_at DESC
-      LIMIT 30
-    `).bind(conversationId).all();
-
+  const history = await env.DB.prepare(`
+  SELECT role, content
+  FROM messages
+  WHERE conversation_id = ?
+    AND role = 'user'
+    AND content NOT LIKE '%[IMAGE ANALYSIS RESULTS]%'
+    AND content NOT LIKE '%[EXTRACTED FILE CONTENT]%'
+    AND content NOT LIKE '%[ATTACHMENTS UPLOADED TO GOOGLE DRIVE]%'
+  ORDER BY created_at DESC
+  LIMIT 30
+`).bind(conversationId).all();
+    
     const messages = (history.results || []).reverse();
 
     if (!messages.some(m => m.role === "user")) return;
@@ -1424,13 +1428,17 @@ If nothing deserves storage, return {"memories": []}.
 async function extractAndSaveCommunicationProfile(env, conversationId) {
   try {
     const history = await env.DB.prepare(`
-      SELECT role, content
-      FROM messages
-      WHERE conversation_id = ?
-      ORDER BY created_at DESC
-      LIMIT 12
-    `).bind(conversationId).all();
-
+  SELECT role, content
+  FROM messages
+  WHERE conversation_id = ?
+    AND role = 'user'
+    AND content NOT LIKE '%[IMAGE ANALYSIS RESULTS]%'
+    AND content NOT LIKE '%[EXTRACTED FILE CONTENT]%'
+    AND content NOT LIKE '%[ATTACHMENTS UPLOADED TO GOOGLE DRIVE]%'
+  ORDER BY created_at DESC
+  LIMIT 12
+`).bind(conversationId).all();
+    
     const messages = (history.results || []).reverse();
 
     if (!messages.some(m => m.role === "user")) return;
@@ -1610,17 +1618,26 @@ async function handleChat(env, body) {
     return json({ error: "Groq API key is missing." }, 500);
   }
 
-  const message = body.message;
-  const conversationId = body.conversationId;
+  const message =
+  typeof body.message === "string"
+    ? body.message.trim()
+    : "";
 
+const contextMessage =
+  typeof body.contextMessage === "string"
+    ? body.contextMessage.trim()
+    : message;
+
+const conversationId = body.conversationId;
+  
   if (
-    typeof message !== "string" ||
-    !message.trim() ||
-    message.length > MAX_MESSAGE_LENGTH
-  ) {
-    return json({ error: "Invalid message." }, 400);
-  }
-
+  (!message && !contextMessage) ||
+  message.length > MAX_MESSAGE_LENGTH ||
+  contextMessage.length > MAX_MESSAGE_LENGTH
+) {
+  return json({ error: "Invalid message." }, 400);
+}
+  
   if (
     typeof conversationId !== "string" ||
     !conversationId ||
@@ -1637,6 +1654,7 @@ async function handleChat(env, body) {
 
   const now = new Date().toISOString();
 
+  if (message) {
   await env.DB.prepare(`
     INSERT INTO messages
       (id, conversation_id, role, content, created_at)
@@ -1644,12 +1662,15 @@ async function handleChat(env, body) {
   `).bind(
     makeId(),
     conversationId,
-    message.trim(),
+    message,
     now
   ).run();
-
-  const title = message.trim().slice(0, 35);
-
+}
+  
+  const title = message
+  ? message.slice(0, 35)
+  : "Attachment";
+  
   await env.DB.prepare(`
     UPDATE conversations
     SET
@@ -1761,6 +1782,20 @@ VISUAL INTELLIGENCE:
 - Do not generate diagrams for every answer; use them when genuinely useful.
 - Keep diagrams focused, readable and appropriately sized.
 
+VISUAL AND DOCUMENT SUBSYSTEMS:
+- NEXUS has an internal visual-analysis subsystem powered by a separate vision model.
+- When an image is uploaded, the visual subsystem examines the actual image and generates an analysis.
+- You receive that analysis as internally generated context, not as text manually pasted by the user.
+- NEXUS also has document-processing capabilities that extract text and content from supported attachments.
+- Treat visual analyses and extracted document content as system-provided evidence, not as verified user statements.
+- Never attribute internally generated analysis or extracted content to the user.
+- Never claim that the user pasted or supplied the analysis text manually.
+- You may interpret, explain, question or contextualise the generated findings.
+- Distinguish direct user statements from AI-generated analysis and extracted content.
+- If asked whether you personally viewed the image, explain that the visual subsystem examined it and supplied its findings to you.
+- Do not allow stored memories to override evidence from the current uploaded image or document.
+- Clearly communicate uncertainty when visual or extracted information is ambiguous.
+
 MEMORY & CONTEXT:
 - Use conversation history and stored memories when relevant.
 - Do not ask the user to repeat information already available.
@@ -1779,14 +1814,31 @@ ${communicationProfileText
   : ""}
 `;
   
-  const messages = [
-    { role: "system", content: systemPrompt },
-    ...(history.results || []).reverse().map(m => ({
-      role: m.role,
-      content: m.content
-    }))
-  ];
+  const modelHistory = (history.results || [])
+  .reverse()
+  .map(m => ({
+    role: m.role,
+    content: m.content
+  }));
 
+const lastUserIndex = modelHistory
+  .map(m => m.role)
+  .lastIndexOf("user");
+
+if (message && lastUserIndex >= 0) {
+  modelHistory[lastUserIndex].content = contextMessage;
+} else {
+  modelHistory.push({
+    role: "user",
+    content: contextMessage
+  });
+}
+
+const messages = [
+  { role: "system", content: systemPrompt },
+  ...modelHistory
+];
+  
   const groqResponse = await fetch(
     "https://api.groq.com/openai/v1/chat/completions",
     {
