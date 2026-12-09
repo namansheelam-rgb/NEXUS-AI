@@ -412,8 +412,14 @@ button { cursor:pointer; }
   to { opacity:1;transform:translateY(0); }
 }
 
-.message-row.user-row { justify-content:flex-end; }
-.message-row.assistant-row { justify-content:flex-start; }
+.message-row.user-row {
+  justify-content:flex-end;
+}
+
+.message-row.assistant-row {
+  justify-content:flex-start;
+  align-items:flex-end;
+}
 
 .message-avatar {
   width:43px;
