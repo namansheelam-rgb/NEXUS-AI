@@ -3979,6 +3979,40 @@ for (let i = 0; i < readableFiles.length; i++) {
   remainingBudget -= extracted.text.length;
 }
 
+for (let i = 0; i < imageFiles.length; i++) {
+  const file = imageFiles[i];
+
+  responseBody.textContent =
+    `Analysing image ${i + 1} of ${imageFiles.length}: ${file.name}`;
+
+  try {
+    const response = await workerRequest({
+      action: "googleDriveImageAnalysis",
+      email: destinationEmail,
+      fileId: file.id,
+      prompt: message ||
+        "Describe this image, read visible text, identify objects, and explain any diagrams or charts."
+    });
+
+    const result = await response.json();
+
+    if (!result.success || !result.analysis) {
+      throw new Error(result.error || "Image analysis returned no results.");
+    }
+
+    imageAnalysisSections.push(
+      `\n--- IMAGE: ${file.name} ---\n` +
+      result.analysis.slice(0, 3000) +
+      `\n--- END IMAGE ---\n`
+    );
+
+  } catch (error) {
+    imageAnalysisSections.push(
+      `\n[IMAGE ANALYSIS FAILED: ${file.name}: ${error.message}]`
+    );
+  }
+}
+      
 const unreadableNotice = unreadableFiles.length
   ? "\n[The following attachments were uploaded but are not yet supported for text extraction: " +
     unreadableFiles.map(file => file.name).join(", ") + "]"
@@ -3989,11 +4023,14 @@ messageForAI =
   "[ATTACHMENTS UPLOADED TO GOOGLE DRIVE]\n" +
   "Destination account: " + destinationEmail + "\n" +
   attachmentDetails +
-  unreadableNotice +
+   unreadableNotice +
+  (imageAnalysisSections.length
+    ? "\n\n[IMAGE ANALYSIS RESULTS]\n" + imageAnalysisSections.join("\n")
+    : "") +
   (extractedSections.length
     ? "\n\n[EXTRACTED FILE CONTENT]\n" + extractedSections.join("\n")
     : "");
-
+      
       if (messageForAI.length > 10000) {
         throw new Error(
           "The combined message and PDF content exceeds the chat limit. Use a shorter message or fewer documents."
