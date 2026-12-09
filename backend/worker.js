@@ -1755,11 +1755,14 @@ try {
           return await handleGoogleDriveList(env, body);
 
         case "googleDriveFileContent":
-          return await handleGoogleDriveFileContent(env, body);
+           return await handleGoogleDriveFileContent(env, body);
+
+        case "googleDriveImageAnalysis":
+           return await handleGoogleDriveImageAnalysis(env, body);
 
         case "googleDriveTrash":
-          return await handleGoogleDriveTrash(env, body);
-          
+           return await handleGoogleDriveTrash(env, body);
+      
         case "googleDisconnect":
           return await handleGoogleDisconnect(env, body);
 
