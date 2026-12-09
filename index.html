@@ -4306,7 +4306,8 @@ async function revealText() {
         "I didn't receive a text response, Sir. Please try again.";
     }
     
-    await revealText();
+await revealText();
+renderMarkdown(responseBody, receivedText, true);
     
     saveMessage("assistant", receivedText);
     coreStimulus(.35);
