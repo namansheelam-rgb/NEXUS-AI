@@ -1865,7 +1865,10 @@ ${communicationProfileText
             OWNER_ID
           ).run();
 
-          await extractAndSaveMemories(env, conversationId);
+await Promise.all([
+  extractAndSaveMemories(env, conversationId),
+  extractAndSaveCommunicationProfile(env, conversationId)
+]);
         }
 
         controller.close();
