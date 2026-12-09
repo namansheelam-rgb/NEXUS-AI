@@ -449,6 +449,61 @@ button { cursor:pointer; }
   border:1px solid var(--border);
   border-top-left-radius:5px;
 }
+
+/* MARKDOWN MESSAGE FORMATTING */
+
+.message-body {
+  white-space:normal;
+}
+
+.message-body p {
+  margin:0 0 10px;
+}
+
+.message-body p:last-child {
+  margin-bottom:0;
+}
+
+.message-body ul,
+.message-body ol {
+  margin:5px 0 10px;
+  padding-left:25px;
+}
+
+.message-body li {
+  margin:2px 0;
+  padding-left:2px;
+}
+
+.message-body li p {
+  margin:0;
+}
+
+.message-body h1,
+.message-body h2,
+.message-body h3,
+.message-body h4 {
+  margin:12px 0 6px;
+  line-height:1.4;
+}
+
+.message-body pre {
+  margin:10px 0;
+  padding:12px;
+  overflow-x:auto;
+  border-radius:8px;
+  background:#080f18;
+}
+
+.message-body code {
+  font-family:monospace;
+}
+
+.message-body p code {
+  padding:2px 5px;
+  border-radius:4px;
+  background:#1b2c3b;
+}
   
 .assistant-label {
   color:var(--cyan);
@@ -3679,6 +3734,7 @@ function addMessage(text, type, save = true, attachments = []) {
   }
 
   const body = document.createElement("div");
+  body.className = "message-body";
 
 if (type === "assistant") {
   renderMarkdown(body, text);
