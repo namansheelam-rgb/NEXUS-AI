@@ -1734,6 +1734,144 @@ async function extractPdfTextFromDrive(file, email, maxChars = 7000) {
     truncated
   };
 }
+
+async function extractOfficeTextFromDrive(file, email, maxChars = 7000) {
+  const extension = (file.name || "").split(".").pop().toLowerCase();
+
+  if (!["docx", "xlsx", "pptx"].includes(extension)) {
+    throw new Error("Office extraction does not support ." + extension);
+  }
+
+  const response = await workerRequest({
+    action: "googleDriveFileContent",
+    email,
+    fileId: file.id
+  });
+
+  if (!response.ok) {
+    throw new Error("Unable to retrieve " + file.name);
+  }
+
+  const buffer = await response.arrayBuffer();
+  let extractedText = "";
+
+  if (extension === "xlsx") {
+    const XLSX = await import("https://esm.sh/xlsx@0.18.5");
+
+    const workbook = XLSX.read(buffer, {
+      type: "array",
+      cellDates: true
+    });
+
+    for (const sheetName of workbook.SheetNames) {
+      const sheet = workbook.Sheets[sheetName];
+
+      const sheetText = XLSX.utils.sheet_to_csv(sheet, {
+        blankrows: false
+      });
+
+      extractedText +=
+        "\n\n--- Worksheet: " + sheetName + " ---\n" +
+        sheetText;
+      
+      if (extractedText.length >= maxChars) break;
+    }
+
+  } else {
+    const JSZipModule = await import("https://esm.sh/jszip@3.10.1");
+    const JSZip = JSZipModule.default || JSZipModule;
+    const zip = await JSZip.loadAsync(buffer);
+
+    if (extension === "docx") {
+      const documentFile = zip.file("word/document.xml");
+
+      if (!documentFile) {
+        throw new Error("The DOCX document structure is missing.");
+      }
+
+      const xml = await documentFile.async("text");
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+
+      if (doc.querySelector("parsererror")) {
+        throw new Error("Unable to parse the DOCX document.");
+      }
+
+      const paragraphs = doc.getElementsByTagNameNS(
+        "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+        "p"
+      );
+
+      for (const paragraph of paragraphs) {
+        const textNodes = paragraph.getElementsByTagNameNS(
+          "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+          "t"
+        );
+
+        const text = Array.from(textNodes)
+          .map(node => node.textContent || "")
+          .join("");
+
+        if (text.trim()) extractedText += text + "\n";
+        if (extractedText.length >= maxChars) break;
+      }
+
+    } else if (extension === "pptx") {
+      const slideFiles = Object.keys(zip.files)
+        .filter(path => /^ppt\/slides\/slide\d+\.xml$/.test(path))
+        .sort((a, b) => {
+          const numberA = Number(a.match(/slide(\d+)/)[1]);
+          const numberB = Number(b.match(/slide(\d+)/)[1]);
+          return numberA - numberB;
+        });
+
+      for (let i = 0; i < slideFiles.length; i++) {
+        const xml = await zip.file(slideFiles[i]).async("text");
+        const doc = new DOMParser().parseFromString(xml, "application/xml");
+
+        if (doc.querySelector("parsererror")) {
+          throw new Error("Unable to parse slide " + (i + 1));
+        }
+
+        const paragraphs = doc.getElementsByTagNameNS(
+          "http://schemas.openxmlformats.org/drawingml/2006/main",
+          "p"
+        );
+
+        const slideText = Array.from(paragraphs)
+          .map(paragraph => {
+            const nodes = paragraph.getElementsByTagNameNS(
+              "http://schemas.openxmlformats.org/drawingml/2006/main",
+              "t"
+            );
+
+            return Array.from(nodes)
+              .map(node => node.textContent || "")
+              .join("");
+          })
+          .filter(Boolean)
+          .join("\n");
+
+        extractedText +=
+          "\n\n--- Slide " + (i + 1) + " ---\n" +
+          slideText;
+
+        if (extractedText.length >= maxChars) break;
+      }
+    }
+  }
+
+  if (!extractedText.trim()) {
+    throw new Error("No readable text found in " + file.name);
+  }
+
+  const truncated = extractedText.length > maxChars;
+
+  return {
+    text: extractedText.slice(0, maxChars),
+    truncated,
+    format: extension
+  };
+}
   
 /* ==========================================
    NEXUS LIQUID METAL ANIMATION
