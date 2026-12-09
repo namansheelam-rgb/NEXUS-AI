@@ -349,12 +349,6 @@ async function handleGoogleDriveFileContent(env, body) {
   });
 
   const metadata = await metadataResponse.json();
-
-console.log("NEXUS_IMAGE_METADATA", JSON.stringify({
-  filename: metadata.name,
-  mimeType: metadata.mimeType,
-  declaredSize: metadata.size
-}));
   
   if (!metadataResponse.ok) {
     return json({
@@ -467,6 +461,12 @@ async function handleGoogleDriveImageAnalysis(env, body) {
 
   const metadata = await metadataResponse.json();
 
+console.log("NEXUS_IMAGE_METADATA", JSON.stringify({
+  filename: metadata.name,
+  mimeType: metadata.mimeType,
+  declaredSize: metadata.size
+}));
+  
   if (!metadataResponse.ok) {
     return json({
       error: metadata.error?.message || "Unable to retrieve image metadata."
