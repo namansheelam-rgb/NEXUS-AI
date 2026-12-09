@@ -3735,7 +3735,7 @@ if (typeof mermaid !== "undefined") {
   });
 }
   
-function renderMarkdown(element, text) {
+function renderMarkdown(element, text, renderDiagrams = false) {
   if (
     typeof marked !== "undefined" &&
     typeof DOMPurify !== "undefined"
@@ -3745,7 +3745,34 @@ function renderMarkdown(element, text) {
       gfm: true
     });
 
-    element.innerHTML = DOMPurify.sanitize(html);
+    const template = document.createElement("template");
+    template.innerHTML = html;
+
+    template.content
+      .querySelectorAll('pre code.language-mermaid')
+      .forEach(code => {
+        const diagram = document.createElement("div");
+        diagram.className = "mermaid";
+        diagram.textContent = code.textContent;
+
+        code.parentElement.replaceWith(diagram);
+      });
+
+    element.innerHTML = DOMPurify.sanitize(
+      template.innerHTML
+    );
+
+    if (
+      renderDiagrams &&
+      typeof mermaid !== "undefined"
+    ) {
+      mermaid.run({
+        nodes: element.querySelectorAll(".mermaid")
+      }).catch(error => {
+        console.warn("Mermaid rendering failed:", error);
+      });
+    }
+
   } else {
     element.textContent = text || "";
   }
