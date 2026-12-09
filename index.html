@@ -4,6 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 <meta name="theme-color" content="#070b11">
 <title>NEXUS AI | Personal Intelligence</title>
 
@@ -3631,7 +3633,22 @@ function scrollChatToBottom() {
   chat.scrollTop = chat.scrollHeight;
 }
 
+function renderMarkdown(element, text) {
+  if (
+    typeof marked !== "undefined" &&
+    typeof DOMPurify !== "undefined"
+  ) {
+    const html = marked.parse(text || "", {
+      breaks: true,
+      gfm: true
+    });
 
+    element.innerHTML = DOMPurify.sanitize(html);
+  } else {
+    element.textContent = text || "";
+  }
+}
+  
 function addMessage(text, type, save = true, attachments = []) {
   const row = document.createElement("div");
 
@@ -3662,9 +3679,15 @@ function addMessage(text, type, save = true, attachments = []) {
   }
 
   const body = document.createElement("div");
-  body.textContent = text;
-  bubble.appendChild(body);
 
+if (type === "assistant") {
+  renderMarkdown(body, text);
+} else {
+  body.textContent = text;
+}
+
+bubble.appendChild(body);
+  
   if (type === "user" && Array.isArray(attachments) && attachments.length) {
     const attachmentContainer = document.createElement("div");
     attachmentContainer.className = "message-attachments";
@@ -4110,7 +4133,7 @@ addMessage(
               const chunk = data.delta.text || "";
 
               receivedText += chunk;
-              responseBody.textContent = receivedText;
+              renderMarkdown(responseBody, receivedText);
 
               coreStimulus(
                 Math.min(.25, .035 + chunk.length * .012)
@@ -4132,7 +4155,7 @@ addMessage(
         "I didn't receive a text response, Sir. Please try again.";
     }
 
-    saveMessage("assistant", responseBody.textContent);
+    saveMessage("assistant", receivedText);
     coreStimulus(.35);
 
   } catch (error) {
