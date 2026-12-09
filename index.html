@@ -4184,9 +4184,38 @@ addMessage(
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
+    
+let buffer = "";
+let receivedText = "";
+let displayedText = "";
 
-    let buffer = "";
-    let receivedText = "";
+const TYPE_SPEED = 40;
+const TYPE_INTERVAL = 25;
+const TYPE_BATCH_SIZE = Math.max(
+  1,
+  Math.round(TYPE_SPEED * TYPE_INTERVAL / 1000)
+);
+
+const sleep = ms =>
+  new Promise(resolve => setTimeout(resolve, ms));
+
+async function revealText() {
+  while (displayedText.length < receivedText.length) {
+    const remaining = receivedText.length - displayedText.length;
+
+    displayedText += receivedText.slice(
+      displayedText.length,
+      displayedText.length + Math.min(TYPE_BATCH_SIZE, remaining)
+    );
+
+    renderMarkdown(responseBody, displayedText);
+
+    coreStimulus(.055);
+    scrollChatToBottom();
+
+    await sleep(TYPE_INTERVAL);
+  }
+}
 
     while (true) {
       const { value, done } = await reader.read();
@@ -4215,15 +4244,7 @@ addMessage(
               data.delta?.type === "text"
             ) {
               const chunk = data.delta.text || "";
-
               receivedText += chunk;
-              renderMarkdown(responseBody, receivedText);
-
-              coreStimulus(
-                Math.min(.25, .035 + chunk.length * .012)
-              );
-
-              scrollChatToBottom();
             }
           } catch (error) {
             // Ignore malformed stream events.
@@ -4238,7 +4259,9 @@ addMessage(
       responseBody.textContent =
         "I didn't receive a text response, Sir. Please try again.";
     }
-
+    
+    await revealText();
+    
     saveMessage("assistant", receivedText);
     coreStimulus(.35);
 
