@@ -4215,12 +4215,13 @@ addMessage(
     responseBody.textContent = "One moment, Sir...";
     responseBody.classList.add("thinking");
 
-    const response = await workerRequest({
-      action: "chat",
-      message: messageForAI,
-      conversationId: currentConversationId
-    });
-
+  const response = await workerRequest({
+  action: "chat",
+  message: message,
+  contextMessage: messageForAI,
+  conversationId: currentConversationId
+});
+    
     if (!response.body) {
       throw new Error("Streaming response unavailable.");
     }
