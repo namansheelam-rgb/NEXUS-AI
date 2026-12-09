@@ -1400,6 +1400,186 @@ If nothing deserves storage, return {"memories": []}.
   }
 }
 
+async function extractAndSaveCommunicationProfile(env, conversationId) {
+  try {
+    const history = await env.DB.prepare(`
+      SELECT role, content
+      FROM messages
+      WHERE conversation_id = ?
+      ORDER BY created_at DESC
+      LIMIT 12
+    `).bind(conversationId).all();
+
+    const messages = (history.results || []).reverse();
+
+    if (!messages.some(m => m.role === "user")) return;
+
+    const existing = await env.DB.prepare(`
+      SELECT preference_key, preference_value, confidence, source
+      FROM communication_profile
+      WHERE user_id = ?
+    `).bind(OWNER_ID).all();
+
+    const response = await fetch(
+      "https://api.groq.com/openai/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${env.GROQ_API_KEY.trim()}`
+        },
+        body: JSON.stringify({
+          model: "openai/gpt-oss-20b",
+          temperature: 0.1,
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "system",
+              content: `
+You are NEXUS's communication preference learning engine.
+
+Identify durable preferences about how the user wants an AI assistant
+to communicate and interact.
+
+Examples:
+- concise or detailed responses
+- technical depth
+- preferred formatting
+- tone and personality
+- explanation style
+- preferred language
+- how corrections and disagreements should be handled
+
+Rules:
+- Extract only communication preferences.
+- Do not extract personal facts, professional facts or project details.
+- Never infer sensitive personal information.
+- Ignore temporary instructions that apply only to one task.
+- Prefer explicit user statements and corrections.
+- Inferred preferences require repeated, consistent evidence.
+- Do not treat assistant statements as user preferences.
+- Avoid duplicates and contradictory entries.
+- Use short, stable preference keys in snake_case.
+- Values must be concise and actionable.
+- Confidence must be between 0 and 1.
+- Source must be either "explicit" or "inferred".
+- Return an empty array if nothing deserves storage.
+
+Return valid JSON in this structure:
+{
+  "preferences": [
+    {
+      "key": "response_length",
+      "value": "Prefers concise, direct answers.",
+      "confidence": 0.95,
+      "source": "explicit"
+    }
+  ]
+}
+`
+            },
+            {
+              role: "user",
+              content: JSON.stringify({
+                recentConversation: messages,
+                existingPreferences: existing.results || []
+              })
+            }
+          ]
+        })
+      }
+    );
+
+    if (!response.ok) {
+      console.error(
+        "Communication profile extraction failed:",
+        response.status,
+        (await response.text()).slice(0, 500)
+      );
+      return;
+    }
+
+    const result = await response.json();
+    const raw = result.choices?.[0]?.message?.content;
+
+    if (typeof raw !== "string") return;
+
+    let parsed;
+
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      console.error("Communication profile: Invalid JSON.");
+      return;
+    }
+
+    if (!Array.isArray(parsed.preferences)) return;
+
+    for (const preference of parsed.preferences.slice(0, 10)) {
+      if (
+        !preference ||
+        typeof preference.key !== "string" ||
+        typeof preference.value !== "string" ||
+        !/^[a-z][a-z0-9_]{1,49}$/.test(preference.key) ||
+        !preference.value.trim() ||
+        preference.value.length > 300 ||
+        !["explicit", "inferred"].includes(preference.source)
+      ) {
+        continue;
+      }
+
+      const confidence = Math.min(
+        1,
+        Math.max(
+          0,
+          Number(preference.confidence) || 0.5
+        )
+      );
+
+      await env.DB.prepare(`
+        INSERT INTO communication_profile (
+          id,
+          user_id,
+          preference_key,
+          preference_value,
+          confidence,
+          evidence_count,
+          source
+        )
+        VALUES (?, ?, ?, ?, ?, 1, ?)
+        ON CONFLICT(user_id, preference_key)
+        DO UPDATE SET
+          preference_value = excluded.preference_value,
+          confidence = MAX(
+            communication_profile.confidence,
+            excluded.confidence
+          ),
+          evidence_count = CASE
+            WHEN communication_profile.preference_value
+              != excluded.preference_value
+            THEN communication_profile.evidence_count + 1
+            ELSE communication_profile.evidence_count
+          END,
+          source = CASE
+            WHEN excluded.source = 'explicit' THEN 'explicit'
+            ELSE communication_profile.source
+          END,
+          updated_at = CURRENT_TIMESTAMP
+      `).bind(
+        makeId(),
+        OWNER_ID,
+        preference.key,
+        preference.value.trim(),
+        confidence,
+        preference.source
+      ).run();
+    }
+
+  } catch (error) {
+    console.error("Communication profile engine error:", error);
+  }
+}
+
 /* =========================================================
    CHAT ENGINE
 ========================================================= */
