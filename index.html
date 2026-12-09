@@ -4262,6 +4262,85 @@ addMessage(
    EVENT LISTENERS & INITIALIZATION
 ========================================== */
 
+/* ==========================================
+   RESIZABLE SIDEBAR
+========================================== */
+
+const appLayout = document.querySelector(".app");
+const sidebarResizer = document.getElementById("sidebarResizer");
+
+const SIDEBAR_MIN_WIDTH = 180;
+const SIDEBAR_MAX_WIDTH = 420;
+
+let sidebarWidth = Number(
+  localStorage.getItem("nexusSidebarWidth")
+) || 245;
+
+function applySidebarWidth(width) {
+  const maxWidth = Math.min(
+    SIDEBAR_MAX_WIDTH,
+    window.innerWidth * 0.4
+  );
+
+  sidebarWidth = Math.max(
+    SIDEBAR_MIN_WIDTH,
+    Math.min(width, maxWidth)
+  );
+
+  appLayout.style.gridTemplateColumns =
+    `${sidebarWidth}px 6px minmax(0,1fr)`;
+
+  localStorage.setItem(
+    "nexusSidebarWidth",
+    sidebarWidth
+  );
+}
+
+applySidebarWidth(sidebarWidth);
+
+let resizingSidebar = false;
+
+sidebarResizer.addEventListener("pointerdown", event => {
+  if (window.innerWidth <= 700) return;
+
+  resizingSidebar = true;
+  sidebarResizer.setPointerCapture(event.pointerId);
+  document.body.style.cursor = "col-resize";
+  document.body.style.userSelect = "none";
+});
+
+sidebarResizer.addEventListener("pointermove", event => {
+  if (!resizingSidebar) return;
+
+  applySidebarWidth(event.clientX);
+});
+
+function stopSidebarResize() {
+  resizingSidebar = false;
+  document.body.style.cursor = "";
+  document.body.style.userSelect = "";
+}
+
+sidebarResizer.addEventListener("pointerup", stopSidebarResize);
+sidebarResizer.addEventListener("pointercancel", stopSidebarResize);
+
+sidebarResizer.addEventListener("keydown", event => {
+  if (event.key === "ArrowLeft") {
+    applySidebarWidth(sidebarWidth - 15);
+  }
+
+  if (event.key === "ArrowRight") {
+    applySidebarWidth(sidebarWidth + 15);
+  }
+});
+
+window.addEventListener("resize", () => {
+  if (window.innerWidth > 700) {
+    applySidebarWidth(sidebarWidth);
+  }
+});
+
+  
 sendButton.addEventListener("click", sendMessage);
 
 messageInput.addEventListener("keydown", event => {
