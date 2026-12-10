@@ -1700,6 +1700,85 @@ Return valid JSON in this structure:
    CHAT ENGINE
 ========================================================= */
 
+async function retrieveRelevantContext(env, query, conversationId) {
+  const stopWords = new Set([
+    "what", "when", "where", "which", "who", "whom",
+    "why", "how", "did", "does", "do", "was", "were",
+    "is", "are", "am", "the", "a", "an", "and", "or",
+    "but", "to", "of", "in", "on", "for", "with", "from",
+    "about", "my", "me", "i", "we", "you", "your", "our",
+    "it", "that", "this", "these", "those", "have", "has",
+    "had", "been", "be", "can", "could", "would", "should",
+    "tell", "show", "remember", "recall", "last", "time"
+  ]);
+
+  const terms = [...new Set(
+    query
+      .toLowerCase()
+      .match(/[a-z0-9]{3,}/g) || []
+  )]
+    .filter(term => !stopWords.has(term))
+    .slice(0, 8);
+
+  if (!terms.length) {
+    return "";
+  }
+
+  const matchQuery = terms
+    .map(term => `"${term}"`)
+    .join(" OR ");
+
+  const results = await env.DB.prepare(`
+    SELECT
+      record_type,
+      category,
+      content,
+      created_at,
+      conversation_id,
+      title,
+      bm25(nexus_context_fts) AS relevance
+    FROM nexus_context_fts
+    WHERE nexus_context_fts MATCH ?
+      AND user_id = ?
+      AND (
+        record_type = 'memory'
+        OR (
+          record_type = 'message'
+          AND conversation_id != ?
+        )
+      )
+    ORDER BY relevance
+    LIMIT 15
+  `).bind(
+    matchQuery,
+    OWNER_ID,
+    conversationId
+  ).all();
+
+  let remainingChars = 6000;
+  const context = [];
+
+  for (const item of results.results || []) {
+    if (remainingChars <= 0) break;
+
+    const content = String(item.content || "")
+      .slice(0, 1500);
+
+    if (!content) continue;
+
+    const entry = item.record_type === "memory"
+      ? `[Stored memory | ${item.category || "general"}] ${content}`
+      : `[Previous conversation | ${item.title || "Untitled"} | ${item.created_at || "Unknown date"}] ${content}`;
+
+    const limitedEntry = entry.slice(0, remainingChars);
+
+    context.push(limitedEntry);
+    remainingChars -= limitedEntry.length;
+  }
+
+  return context.join("\n");
+}
+
 async function handleChat(env, body) {
   if (!env.GROQ_API_KEY) {
     return json({ error: "Groq API key is missing." }, 500);
@@ -1782,14 +1861,12 @@ const conversationId = body.conversationId;
     LIMIT 20
   `).bind(conversationId).all();
 
-  const memories = await env.DB.prepare(`
-    SELECT content, category
-    FROM memories
-    WHERE user_id = ?
-    ORDER BY updated_at DESC
-    LIMIT 10
-  `).bind(OWNER_ID).all();
-
+    const retrievedContext = await retrieveRelevantContext(
+    env,
+    message || contextMessage,
+    conversationId
+  );
+  
   const communicationProfile = await env.DB.prepare(`
     SELECT preference_key, preference_value, confidence, source
     FROM communication_profile
@@ -1802,10 +1879,8 @@ const conversationId = body.conversationId;
     .map(p => `- ${p.preference_key}: ${p.preference_value}`)
     .join("\n");
   
-  const memoryText = (memories.results || [])
-    .map(m => `[${m.category || "general"}] ${m.content}`)
-    .join("\n");
-
+  const memoryText = retrievedContext;
+  
 const systemPrompt = `
 You are NEXUS, a sophisticated personal AI assistant.
 
