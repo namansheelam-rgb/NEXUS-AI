@@ -1730,21 +1730,25 @@ async function retrieveRelevantContext(env, query, conversationId) {
 
   const results = await env.DB.prepare(`
     SELECT
-      record_type,
-      category,
-      content,
-      created_at,
-      conversation_id,
-      title,
+      f.record_type,
+      f.category,
+      f.content,
+      f.created_at,
+      f.conversation_id,
+      f.title,
+      m.role AS speaker,
       bm25(nexus_context_fts) AS relevance
-    FROM nexus_context_fts
+    FROM nexus_context_fts f
+    LEFT JOIN messages m
+      ON f.record_type = 'message'
+      AND m.id = f.record_id
     WHERE nexus_context_fts MATCH ?
-      AND user_id = ?
+      AND f.user_id = ?
       AND (
-        record_type = 'memory'
+        f.record_type = 'memory'
         OR (
-          record_type = 'message'
-          AND conversation_id != ?
+          f.record_type = 'message'
+          AND f.conversation_id != ?
         )
       )
     ORDER BY relevance
@@ -1766,9 +1770,21 @@ async function retrieveRelevantContext(env, query, conversationId) {
 
     if (!content) continue;
 
-    const entry = item.record_type === "memory"
-      ? `[Stored memory | ${item.category || "general"}] ${content}`
-      : `[Previous conversation | ${item.title || "Untitled"} | ${item.created_at || "Unknown date"}] ${content}`;
+    let entry;
+
+    if (item.record_type === "memory") {
+      entry =
+        `[Stored memory | ${item.category || "general"}] ${content}`;
+    } else if (item.speaker === "user") {
+      entry =
+        `[Previous user statement | ${item.title || "Untitled"} | ${item.created_at || "Unknown date"}] ${content}`;
+    } else if (item.speaker === "assistant") {
+      entry =
+        `[Previous NEXUS response | ${item.title || "Untitled"} | ${item.created_at || "Unknown date"}] ${content}`;
+    } else {
+      entry =
+        `[Previous conversation | Speaker unknown | ${item.title || "Untitled"}] ${content}`;
+    }
 
     const limitedEntry = entry.slice(0, remainingChars);
 
