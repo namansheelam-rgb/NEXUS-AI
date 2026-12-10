@@ -2209,19 +2209,9 @@ const messages = [
             OWNER_ID
           ).run();
 
-const memoryTrigger =
-/\b(remember|update my|my name is|my job is|my role is|my project is|my experience|i work as|i joined|i left|i prefer|i like|i dislike|i graduated|i studied|i started learning|i recently started learning|i am learning|i'm learning|i've started learning)\b/i.test(message);
-
-const profileTrigger =
-/\b(from now on|going forward|please keep|call me|address me|i prefer you to|i want you to|keep your answers|use a .* tone|be concise|be detailed|don't use|do not use)\b/i.test(message);
-
-if (memoryTrigger) {
-  await extractAndSaveMemories(env, conversationId);
-}
-
-if (profileTrigger) {
-  await extractAndSaveCommunicationProfile(env, conversationId);
-}        }
+// Automatic permanent memory extraction disabled.
+// Memory will only be saved through explicit user authorisation.
+        }
 
         controller.close();
 
