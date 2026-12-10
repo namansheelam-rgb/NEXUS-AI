@@ -1810,12 +1810,18 @@ const contextMessage =
     ? body.contextMessage.trim()
     : message;
 
+const temporaryContext =
+  typeof body.temporaryContext === "string"
+    ? body.temporaryContext.trim()
+    : "";
+  
 const conversationId = body.conversationId;
   
   if (
   (!message && !contextMessage) ||
   message.length > MAX_MESSAGE_LENGTH ||
-  contextMessage.length > MAX_MESSAGE_LENGTH
+  contextMessage.length > MAX_MESSAGE_LENGTH ||
+  temporaryContext.length > MAX_MESSAGE_LENGTH
 ) {
   return json({ error: "Invalid message." }, 400);
 }
@@ -1836,7 +1842,7 @@ const conversationId = body.conversationId;
 
   const now = new Date().toISOString();
 
-  if (contextMessage) {
+  if (message) {
   await env.DB.prepare(`
     INSERT INTO messages
       (id, conversation_id, role, content, created_at)
@@ -1844,8 +1850,37 @@ const conversationId = body.conversationId;
   `).bind(
     makeId(),
     conversationId,
-    contextMessage,
+    message,
     now
+  ).run();
+}
+
+if (temporaryContext) {
+  const expiresAt = new Date(
+    Date.parse(now) + 48 * 60 * 60 * 1000
+  ).toISOString();
+
+  await env.DB.prepare(`
+    INSERT INTO temporary_context (
+      id,
+      user_id,
+      conversation_id,
+      source_type,
+      source_name,
+      content,
+      created_at,
+      expires_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).bind(
+    makeId(),
+    OWNER_ID,
+    conversationId,
+    "attachment_analysis",
+    null,
+    temporaryContext,
+    now,
+    expiresAt
   ).run();
 }
   
