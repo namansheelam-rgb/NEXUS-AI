@@ -1741,7 +1741,7 @@ const conversationId = body.conversationId;
 
   const now = new Date().toISOString();
 
-  if (message) {
+  if (contextMessage) {
   await env.DB.prepare(`
     INSERT INTO messages
       (id, conversation_id, role, content, created_at)
@@ -1749,7 +1749,7 @@ const conversationId = body.conversationId;
   `).bind(
     makeId(),
     conversationId,
-    message,
+    contextMessage,
     now
   ).run();
 }
