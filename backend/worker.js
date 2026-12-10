@@ -685,6 +685,43 @@ async function handleGoogleDriveUpload(env, formData) {
     }, 415);
   }
 
+  // Verify actual image content against its declared file extension.
+  if (["jpg", "jpeg", "png", "webp"].includes(extension)) {
+    const header = new Uint8Array(
+      await file.slice(0, 12).arrayBuffer()
+    );
+
+    const isJpeg =
+      header[0] === 0xFF &&
+      header[1] === 0xD8 &&
+      header[2] === 0xFF;
+
+    const isPng =
+      header[0] === 0x89 &&
+      header[1] === 0x50 &&
+      header[2] === 0x4E &&
+      header[3] === 0x47 &&
+      header[4] === 0x0D &&
+      header[5] === 0x0A &&
+      header[6] === 0x1A &&
+      header[7] === 0x0A;
+
+    const isWebp =
+      String.fromCharCode(...header.slice(0, 4)) === "RIFF" &&
+      String.fromCharCode(...header.slice(8, 12)) === "WEBP";
+
+    const validImage =
+      (mimeType === "image/jpeg" && isJpeg) ||
+      (mimeType === "image/png" && isPng) ||
+      (mimeType === "image/webp" && isWebp);
+
+    if (!validImage) {
+      return json({
+        error: "Image content does not match its file extension."
+      }, 415);
+    }
+  }
+  
   let accessToken;
 
   try {
