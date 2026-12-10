@@ -1912,6 +1912,47 @@ if (temporaryContext) {
     LIMIT 20
   `).bind(conversationId).all();
 
+const temporaryResults = await env.DB.prepare(`
+  SELECT source_type, source_name, content, created_at
+  FROM temporary_context
+  WHERE user_id = ?
+    AND conversation_id = ?
+    AND expires_at > ?
+    AND created_at < ?
+  ORDER BY created_at DESC
+  LIMIT 5
+`).bind(
+  OWNER_ID,
+  conversationId,
+  now,
+  now
+).all();
+
+let remainingTemporaryChars = 6000;
+const previousTemporaryContext = [];
+
+for (const item of temporaryResults.results || []) {
+  if (remainingTemporaryChars <= 0) break;
+
+  const content = String(item.content || "")
+    .slice(0, remainingTemporaryChars);
+
+  if (!content) continue;
+
+  previousTemporaryContext.push(
+    `[Temporary attachment context | ${item.created_at}]\n${content}`
+  );
+
+  remainingTemporaryChars -= content.length;
+}
+
+const modelContextMessage =
+  contextMessage +
+  (previousTemporaryContext.length
+    ? "\n\n[PREVIOUS TEMPORARY ATTACHMENT CONTEXT]\n" +
+      previousTemporaryContext.join("\n\n")
+    : "");
+  
     const retrievedContext = await retrieveRelevantContext(
     env,
     message || contextMessage,
@@ -2044,11 +2085,11 @@ const lastUserIndex = modelHistory
   .lastIndexOf("user");
 
 if (message && lastUserIndex >= 0) {
-  modelHistory[lastUserIndex].content = contextMessage;
+  modelHistory[lastUserIndex].content = modelContextMessage;
 } else {
   modelHistory.push({
     role: "user",
-    content: contextMessage
+    content: modelContextMessage
   });
 }
 
@@ -2202,11 +2243,31 @@ if (profileTrigger) {
   });
 }
 
+async function cleanupExpiredTemporaryContext(env) {
+  const now = new Date().toISOString();
+
+  const result = await env.DB.prepare(`
+    DELETE FROM temporary_context
+    WHERE expires_at <= ?
+  `).bind(now).run();
+
+  console.log(
+    "Expired attachment context deleted:",
+    result.meta?.changes || 0
+  );
+}
+
 /* =========================================================
    MAIN WORKER ROUTER
 ========================================================= */
 
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(
+      cleanupExpiredTemporaryContext(env)
+    );
+  },
+  
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
