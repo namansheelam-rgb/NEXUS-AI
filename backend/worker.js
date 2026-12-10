@@ -1323,7 +1323,7 @@ async function extractAndSaveMemories(env, conversationId) {
     AND content NOT LIKE '%[EXTRACTED FILE CONTENT]%'
     AND content NOT LIKE '%[ATTACHMENTS UPLOADED TO GOOGLE DRIVE]%'
   ORDER BY created_at DESC
-  LIMIT 30
+  LIMIT 8
 `).bind(conversationId).all();
     
     const messages = (history.results || []).reverse();
@@ -1335,7 +1335,7 @@ async function extractAndSaveMemories(env, conversationId) {
       FROM memories
       WHERE user_id = ?
       ORDER BY updated_at DESC
-      LIMIT 50
+      LIMIT 15
     `).bind(OWNER_ID).all();
 
     const existingMemories = existing.results || [];
