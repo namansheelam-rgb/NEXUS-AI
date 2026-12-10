@@ -356,6 +356,12 @@ async function handleGoogleDriveFileContent(env, body) {
     }, metadataResponse.status);
   }
 
+  if (metadata.id !== fileId) {
+    return json({
+      error: "Google Drive returned unexpected file metadata."
+    }, 502);
+  }
+  
   if (metadata.mimeType === "application/vnd.google-apps.folder") {
     return json({
       error: "Folders cannot be previewed as files."
@@ -523,15 +529,44 @@ console.log("NEXUS_IMAGE_DOWNLOAD", JSON.stringify({
     }, 413);
   }
 
-  const bytes = new Uint8Array(imageBuffer);
-  let binary = "";
-
-  for (let offset = 0; offset < bytes.length; offset += 32768) {
-    binary += String.fromCharCode(
-      ...bytes.subarray(offset, offset + 32768)
-    );
+  if (imageBuffer.byteLength !== Number(metadata.size)) {
+    return json({
+      error: "Downloaded image size does not match Google Drive metadata."
+    }, 502);
   }
 
+  const bytes = new Uint8Array(imageBuffer);
+
+  const isJpeg =
+    bytes[0] === 0xFF &&
+    bytes[1] === 0xD8 &&
+    bytes[2] === 0xFF;
+
+  const isPng =
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4E &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0D &&
+    bytes[5] === 0x0A &&
+    bytes[6] === 0x1A &&
+    bytes[7] === 0x0A;
+
+  const isWebp =
+    String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+    String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+
+  const validImage =
+    (metadata.mimeType === "image/jpeg" && isJpeg) ||
+    (metadata.mimeType === "image/png" && isPng) ||
+    (metadata.mimeType === "image/webp" && isWebp);
+
+  if (!validImage) {
+    return json({
+      error: "Downloaded image content does not match its MIME type."
+    }, 415);
+  }
+  
   const base64 = btoa(binary);
   const dataUrl = `data:${metadata.mimeType};base64,${base64}`;
 
