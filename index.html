@@ -4035,7 +4035,8 @@ async function sendMessage() {
     }
     
     let messageForAI = message;
-
+    let temporaryContext = "";
+    
     if (uploadedFiles.length) {
       const attachmentDetails = uploadedFiles.map(file =>
         `- ${file.name} | ${file.mimeType} | Drive file ID: ${file.id}` +
@@ -4171,6 +4172,14 @@ const unreadableNotice = unreadableFiles.length
     unreadableFiles.map(file => file.name).join(", ") + "]"
   : "";
 
+temporaryContext =
+  (imageAnalysisSections.length
+    ? "[IMAGE ANALYSIS RESULTS]\n" + imageAnalysisSections.join("\n")
+    : "") +
+  (extractedSections.length
+    ? "\n\n[EXTRACTED FILE CONTENT]\n" + extractedSections.join("\n")
+    : "");
+      
 messageForAI =
   (message ? message + "\n\n" : "") +
   "[ATTACHMENTS UPLOADED TO GOOGLE DRIVE]\n" +
@@ -4219,6 +4228,7 @@ addMessage(
   action: "chat",
   message: message,
   contextMessage: messageForAI,
+  temporaryContext: temporaryContext,
   conversationId: currentConversationId
 });
     
