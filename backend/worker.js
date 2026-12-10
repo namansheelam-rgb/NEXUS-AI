@@ -2042,11 +2042,19 @@ const messages = [
             OWNER_ID
           ).run();
 
-await Promise.all([
-  extractAndSaveMemories(env, conversationId),
-  extractAndSaveCommunicationProfile(env, conversationId)
-]);
-        }
+const memoryTrigger =
+/\b(remember|update my|my name is|my job is|my role is|my project is|my experience|i work as|i joined|i left|i prefer|i like|i dislike|i graduated|i studied)\b/i.test(message);
+
+const profileTrigger =
+/\b(from now on|going forward|please keep|call me|address me|i prefer you to|i want you to|keep your answers|use a .* tone|be concise|be detailed|don't use|do not use)\b/i.test(message);
+
+if (memoryTrigger) {
+  await extractAndSaveMemories(env, conversationId);
+}
+
+if (profileTrigger) {
+  await extractAndSaveCommunicationProfile(env, conversationId);
+}        }
 
         controller.close();
 
