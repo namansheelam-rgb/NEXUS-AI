@@ -479,6 +479,12 @@ console.log("NEXUS_IMAGE_METADATA", JSON.stringify({
     }, metadataResponse.status);
   }
 
+  if (metadata.id !== fileId) {
+    return json({
+      error: "Google Drive returned unexpected file metadata."
+    }, 502);
+  }
+  
   const supportedImageTypes = [
     "image/jpeg",
     "image/png",
@@ -567,7 +573,16 @@ console.log("NEXUS_IMAGE_DOWNLOAD", JSON.stringify({
     }, 415);
   }
   
+  let binary = "";
+
+  for (let offset = 0; offset < bytes.length; offset += 32768) {
+    binary += String.fromCharCode(
+      ...bytes.subarray(offset, offset + 32768)
+    );
+  }
+  
   const base64 = btoa(binary);
+  
   const dataUrl = `data:${metadata.mimeType};base64,${base64}`;
 
   const groqResponse = await fetch(
