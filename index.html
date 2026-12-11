@@ -975,6 +975,75 @@ background:#0c1722;
   padding:8px;
 }
 
+/* GOOGLE ACCOUNT ACTION MENU */
+
+.account-actions {
+  position:relative;
+  flex-shrink:0;
+}
+
+.account-actions summary {
+  display:grid;
+  place-items:center;
+  width:34px;
+  height:30px;
+  border:1px solid var(--border);
+  border-radius:7px;
+  color:var(--text);
+  background:#172a39;
+  font-size:22px;
+  line-height:1;
+  list-style:none;
+  cursor:pointer;
+}
+
+.account-actions summary::-webkit-details-marker {
+  display:none;
+}
+
+.account-actions summary:hover {
+  border-color:var(--cyan);
+}
+
+.account-actions-menu {
+  position:absolute;
+  top:36px;
+  right:0;
+  z-index:15;
+  display:grid;
+  gap:4px;
+  width:165px;
+  padding:6px;
+  background:#101e2b;
+  border:1px solid var(--border);
+  border-radius:9px;
+  box-shadow:0 10px 25px #0009;
+}
+
+.account-actions-menu button {
+  width:100%;
+  padding:10px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--text);
+  text-align:left;
+  font-size:12px;
+}
+
+.account-actions-menu button:hover {
+  background:#1b3041;
+}
+
+.account-actions-menu .disconnect-action {
+  color:#ffaaaa;
+}
+
+.account-actions-menu button:disabled {
+  opacity:.5;
+  cursor:wait;
+}
+  
 /* ==========================================
    RESPONSIVE SETTINGS INTERFACE
 ========================================== */
@@ -2786,9 +2855,18 @@ const status = document.createElement("span");
 status.className = "google-account-status";
 status.textContent = "Connected";
 
+const actions = document.createElement("details");
+actions.className = "account-actions";
+
+const menuButton = document.createElement("summary");
+menuButton.textContent = "⋯";
+menuButton.setAttribute("aria-label", "Account actions");
+
+const menu = document.createElement("div");
+menu.className = "account-actions-menu";
+
 const testButton = document.createElement("button");
-testButton.textContent = "Test Token";
-testButton.style.marginLeft = "10px";
+testButton.textContent = "Test Connection";
 
 testButton.addEventListener("click", async () => {
   testButton.disabled = true;
@@ -2806,28 +2884,54 @@ testButton.addEventListener("click", async () => {
       throw new Error(result.error || "Token refresh failed");
     }
 
-    alert("Token refresh successful: " + account.account_email);
+    alert("Connection verified: " + account.account_email);
     testButton.textContent = "Verified";
   } catch (error) {
-    alert("Token refresh failed: " + error.message);
+    alert("Connection test failed: " + error.message);
     testButton.textContent = "Retry";
   } finally {
     testButton.disabled = false;
+    actions.open = false;
   }
 });
 
-row.append(email, status, testButton);
-container.appendChild(row);
+const disconnectButton = document.createElement("button");
+disconnectButton.textContent = "Disconnect";
+disconnectButton.className = "disconnect-action";
+
+disconnectButton.addEventListener("click", async () => {
+  if (!confirm("Disconnect " + account.account_email + " from NEXUS?")) {
+    return;
+  }
+
+  disconnectButton.disabled = true;
+  disconnectButton.textContent = "Disconnecting...";
+
+  try {
+    const response = await workerRequest({
+      action: "googleDisconnect",
+      email: account.account_email
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Disconnection failed");
+    }
+
+    await loadGoogleAccounts();
+  } catch (error) {
+    alert("Disconnection failed: " + error.message);
+    disconnectButton.disabled = false;
+    disconnectButton.textContent = "Disconnect";
+  }
 });
 
-} catch (error) {
-    container.innerHTML = "";
+menu.append(testButton, disconnectButton);
+actions.append(menuButton, menu);
 
-    const errorElement = document.createElement("div");
-    errorElement.className = "google-account-error";
-    errorElement.textContent = "Unable to load accounts: " + error.message;
-
-    container.appendChild(errorElement);
+row.append(email, status, actions);
+container.appendChild(row);
   }
 }
   
