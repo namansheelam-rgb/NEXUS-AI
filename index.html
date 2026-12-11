@@ -793,28 +793,30 @@ textarea::placeholder { color:#718597; }
 
 /* PROFILE SETTINGS */
 
+
 .profile-modal-backdrop {
   position:fixed;
   inset:0;
   z-index:20;
-  background:rgba(0,0,0,.68);
+  background:#0c1722;
   display:none;
-  align-items:center;
+  align-items:stretch;
   justify-content:center;
-  padding:20px;
+  padding:0;
 }
 
 .profile-modal-backdrop.open { display:flex; }
 
 .profile-modal {
-  width:min(390px,100%);
-  max-height:90dvh;
+  width:min(760px,100%);
+  min-height:100dvh;
+  max-height:none;
   overflow-y:auto;
   background:#0c1722;
-  border:1px solid #28506a;
-  border-radius:18px;
-  padding:22px;
-  box-shadow:0 20px 70px #000a;
+  border:0;
+  border-radius:0;
+  padding:clamp(24px,5vw,48px);
+  box-shadow:none;
 }
 
 .modal-heading {
@@ -823,10 +825,53 @@ textarea::placeholder { color:#718597; }
   margin:0 0 18px;
 }
 
+.settings-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding-bottom:20px;
+  margin-bottom:28px;
+  border-bottom:1px solid var(--border);
+  position:sticky;
+top:0;
+z-index:5;
+background:#0c1722;
+}
+
+.settings-header .modal-heading {
+  font-size:18px;
+  margin:0;
+  letter-spacing:2px;
+}
+
+.settings-header .modal-close {
+  width:38px;
+  height:38px;
+  margin:0;
+  padding:0;
+  border:1px solid var(--border);
+  border-radius:50%;
+  color:var(--text);
+  font-size:18px;
+  cursor:pointer;
+}
+
+.settings-header .modal-close:hover {
+  background:#1b3041;
+}
+
+.settings-section {
+  padding:20px;
+  margin-bottom:8px;
+  background:#101e2b;
+  border:1px solid var(--border);
+  border-radius:14px;
+}
+  
 .profile-preview {
-  width:92px;
-  height:92px;
-  margin:0 auto 12px;
+  width:76px;
+  height:76px;
+  margin:0 0 12px;
   border-radius:50%;
   overflow:hidden;
   border:1px solid var(--cyan);
@@ -834,7 +879,7 @@ textarea::placeholder { color:#718597; }
   display:grid;
   place-items:center;
   color:var(--cyan);
-  font-size:28px;
+  font-size:25px;
 }
 
 .profile-preview img {
@@ -844,12 +889,12 @@ textarea::placeholder { color:#718597; }
 }
 
 .profile-caption {
-  text-align:center;
+  text-align:left;
   color:var(--muted);
   font-size:12px;
-  margin-bottom:20px;
+  margin-bottom:16px;
 }
-
+  
 .modal-actions { display:grid;gap:9px; }
 
 .modal-actions button {
@@ -875,10 +920,19 @@ textarea::placeholder { color:#718597; }
 }
 
 .google-drive-heading {
-  font-size:10px;
+  font-size:11px;
   color:var(--cyan);
   letter-spacing:1.5px;
-  margin:20px 0 9px;
+  margin:32px 0 14px;
+  padding-top:22px;
+  border-top:1px solid var(--border);
+  font-weight:650;
+}
+  
+.settings-section .google-drive-heading {
+  margin:0 0 14px;
+  padding-top:0;
+  border-top:0;
 }
 
 .google-account {
@@ -1676,8 +1730,15 @@ textarea::placeholder { color:#718597; }
 
   <div class="profile-modal">
 
-    <h2 class="modal-heading">PROFILE SETTINGS</h2>
+    <div class="settings-header">
+  <h2 class="modal-heading">SETTINGS</h2>
+  <button class="modal-close" id="closeProfile" aria-label="Close settings">
+    ✕
+  </button>
+</div>
 
+    <div class="settings-section">
+    <div class="google-drive-heading">ACCOUNT</div>
     <div class="profile-preview" id="profilePreview">S</div>
 
     <div class="profile-caption">
@@ -1693,7 +1754,8 @@ textarea::placeholder { color:#718597; }
         Remove current photo
       </button>
     </div>
-
+</div>
+    <div class="settings-section">
     <div class="google-drive-heading">GOOGLE DRIVE ACCOUNTS</div>
 
     <div id="googleDriveAccounts" aria-live="polite">
@@ -1705,7 +1767,9 @@ textarea::placeholder { color:#718597; }
         Connect Google Drive
       </button>
     </div>
-
+    </div>
+    
+    <div class="settings-section">
     <div class="google-drive-heading">LONG-TERM MEMORY</div>
 
     <div id="memoryStatus" class="google-account-empty" aria-live="polite">
@@ -1719,12 +1783,8 @@ textarea::placeholder { color:#718597; }
         Add a memory
       </button>
     </div>
-    
-    <button class="modal-close" id="closeProfile">
-      Close
-    </button>
-
   </div>
+</div>
 
 </div>
 
