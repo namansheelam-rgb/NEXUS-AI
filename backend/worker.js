@@ -1345,6 +1345,249 @@ async function handleImport(env, body) {
 }
 
 /* =========================================================
+   EXPLICIT MEMORY MANAGEMENT
+========================================================= */
+
+const MEMORY_CATEGORIES = [
+  "personal",
+  "professional",
+  "preferences",
+  "projects",
+  "general"
+];
+
+async function createMemoryConfirmation(env, payload) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(env.NEXUS_ACCESS_TOKEN.trim()),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+
+  const data = base64UrlEncode(
+    encoder.encode(JSON.stringify({
+      ...payload,
+      expires: Date.now() + 120000
+    }))
+  );
+
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(data)
+  );
+
+  return data + "." +
+    base64UrlEncode(new Uint8Array(signature));
+}
+
+async function verifyMemoryConfirmation(env, token, operation) {
+  if (typeof token !== "string" || token.length > 5000) {
+    return null;
+  }
+
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(env.NEXUS_ACCESS_TOKEN.trim()),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+
+  try {
+    const valid = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      base64Decode(parts[1]),
+      encoder.encode(parts[0])
+    );
+
+    if (!valid) return null;
+
+    const payload = JSON.parse(
+      new TextDecoder().decode(base64Decode(parts[0]))
+    );
+
+    if (
+      payload.operation !== operation ||
+      payload.expires < Date.now()
+    ) {
+      return null;
+    }
+
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+async function handleMemoryList(env) {
+  const result = await env.DB.prepare(`
+    SELECT id, content, category, created_at, updated_at
+    FROM memories
+    WHERE user_id = ?
+    ORDER BY updated_at DESC
+  `).bind(OWNER_ID).all();
+
+  return json({
+    success: true,
+    memories: result.results || []
+  });
+}
+
+async function handleMemorySave(env, body) {
+  const content =
+    typeof body.content === "string"
+      ? body.content.trim()
+      : "";
+
+  const category =
+    typeof body.category === "string"
+      ? body.category.trim().toLowerCase()
+      : "general";
+
+  if (
+    !content ||
+    content.length > 1000 ||
+    !MEMORY_CATEGORIES.includes(category)
+  ) {
+    return json({
+      error: "Invalid memory content or category."
+    }, 400);
+  }
+
+  if (!body.confirmationToken) {
+    const confirmationToken =
+      await createMemoryConfirmation(env, {
+        operation: "save",
+        content,
+        category
+      });
+
+    return json({
+      success: true,
+      requiresConfirmation: true,
+      preview: { content, category },
+      confirmationToken
+    });
+  }
+
+  const confirmation = await verifyMemoryConfirmation(
+    env,
+    body.confirmationToken,
+    "save"
+  );
+
+  if (
+    !confirmation ||
+    confirmation.content !== content ||
+    confirmation.category !== category
+  ) {
+    return json({
+      error: "Invalid or expired memory confirmation."
+    }, 403);
+  }
+
+  const duplicate = await env.DB.prepare(`
+    SELECT id
+    FROM memories
+    WHERE user_id = ?
+      AND category = ?
+      AND LOWER(content) = LOWER(?)
+    LIMIT 1
+  `).bind(OWNER_ID, category, content).first();
+
+  if (duplicate) {
+    return json({
+      success: true,
+      saved: false,
+      duplicate: true,
+      memoryId: duplicate.id
+    });
+  }
+
+  const id = makeId();
+
+  await env.DB.prepare(`
+    INSERT INTO memories (id, user_id, content, category)
+    VALUES (?, ?, ?, ?)
+  `).bind(id, OWNER_ID, content, category).run();
+
+  return json({
+    success: true,
+    saved: true,
+    memoryId: id
+  });
+}
+
+async function handleMemoryDelete(env, body) {
+  const id =
+    typeof body.memoryId === "string"
+      ? body.memoryId.trim()
+      : "";
+
+  if (!id || id.length > 100) {
+    return json({ error: "Invalid memory ID." }, 400);
+  }
+
+  const memory = await env.DB.prepare(`
+    SELECT id, content, category
+    FROM memories
+    WHERE id = ? AND user_id = ?
+  `).bind(id, OWNER_ID).first();
+
+  if (!memory) {
+    return json({ error: "Memory not found." }, 404);
+  }
+
+  if (!body.confirmationToken) {
+    const confirmationToken =
+      await createMemoryConfirmation(env, {
+        operation: "delete",
+        memoryId: id
+      });
+
+    return json({
+      success: true,
+      requiresConfirmation: true,
+      preview: memory,
+      confirmationToken
+    });
+  }
+
+  const confirmation = await verifyMemoryConfirmation(
+    env,
+    body.confirmationToken,
+    "delete"
+  );
+
+  if (
+    !confirmation ||
+    confirmation.memoryId !== id
+  ) {
+    return json({
+      error: "Invalid or expired deletion confirmation."
+    }, 403);
+  }
+
+  const result = await env.DB.prepare(`
+    DELETE FROM memories
+    WHERE id = ? AND user_id = ?
+  `).bind(id, OWNER_ID).run();
+
+  return json({
+    success: true,
+    deleted: result.meta.changes > 0
+  });
+}
+
+/* =========================================================
    LONG-TERM MEMORY ENGINE
 ========================================================= */
 
@@ -2412,7 +2655,16 @@ try {
 
         case "import":
           return await handleImport(env, body);
+      
+        case "memoryList":
+          return await handleMemoryList(env);
 
+        case "memorySave":
+          return await handleMemorySave(env, body);
+
+        case "memoryDelete":
+          return await handleMemoryDelete(env, body);
+      
         case "googleAuthStart":
           return await handleGoogleAuthStart(env);
 
