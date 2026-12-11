@@ -1230,12 +1230,19 @@ async function handleGet(env, body) {
   });
 }
 
+
 async function handleDelete(env, body) {
   const id = body.conversationId;
 
   if (typeof id !== "string" || !id || id.length > 100) {
     return json({ error: "Invalid conversation ID." }, 400);
   }
+
+  await env.DB.prepare(`
+    DELETE FROM temporary_context
+    WHERE conversation_id = ?
+      AND user_id = ?
+  `).bind(id, OWNER_ID).run();
 
   await env.DB.prepare(`
     DELETE FROM messages
