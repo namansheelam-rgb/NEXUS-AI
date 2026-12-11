@@ -3535,6 +3535,28 @@ try {
   conversations = [];
 }
 
+let expiredMessagesRemoved = false;
+const currentTime = Date.now();
+
+conversations.forEach(conversation => {
+  if (!Array.isArray(conversation.messages)) return;
+
+  const originalCount = conversation.messages.length;
+
+  conversation.messages = conversation.messages.filter(message =>
+    !Number.isFinite(message.expiresAt) ||
+    message.expiresAt > currentTime
+  );
+
+  if (conversation.messages.length !== originalCount) {
+    expiredMessagesRemoved = true;
+  }
+});
+
+if (expiredMessagesRemoved) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+}
+  
 let currentConversationId = null;
 let busy = false;
 
@@ -3580,22 +3602,27 @@ function updateConversationTitle(conversation) {
   conversation.updatedAt = Date.now();
 }
 
-function saveMessage(role, text, attachments = []) {
+function saveMessage(role, text, attachments = [], expiresAt = null) {
   const conversation = getCurrentConversation();
   if (!conversation) return;
 
-  conversation.messages.push({
+  const savedMessage = {
     role,
     text,
     attachments,
     timestamp: Date.now()
-  });
+  };
+
+  if (expiresAt) {
+    savedMessage.expiresAt = expiresAt;
+  }
+
+  conversation.messages.push(savedMessage);
 
   updateConversationTitle(conversation);
   saveConversations();
   renderHistory();
-}
-  
+}  
 function renderHistory() {
   const list = document.getElementById("historyList");
   list.innerHTML = "";
@@ -3672,14 +3699,23 @@ function openConversation(id) {
   chat.innerHTML = "";
   welcome.style.display = "none";
 
-  conversation.messages.forEach(message => {
-  addMessage(
-    message.text,
-    message.role,
-    false,
-    message.attachments || []
+  const currentTime = Date.now();
+
+  conversation.messages = conversation.messages.filter(message =>
+    !Number.isFinite(message.expiresAt) ||
+    message.expiresAt > currentTime
   );
-});
+
+  saveConversations();
+
+  conversation.messages.forEach(message => {
+    addMessage(
+      message.text,
+      message.role,
+      false,
+      message.attachments || []
+    );
+  });  
   
   renderHistory();
   requestAnimationFrame(scrollChatToBottom);
@@ -4320,7 +4356,14 @@ async function revealText() {
 await revealText();
 renderMarkdown(responseBody, receivedText, true);
     
-    saveMessage("assistant", receivedText);
+    saveMessage(
+  "assistant",
+  receivedText,
+  [],
+  uploadedFiles.length
+    ? Date.now() + 48 * 60 * 60 * 1000
+    : null
+);
     coreStimulus(.35);
 
   } catch (error) {
