@@ -2843,95 +2843,105 @@ async function loadGoogleAccounts() {
       container.appendChild(empty);
       return;
     }
-
+    
     data.accounts.forEach(account => {
       const row = document.createElement("div");
       row.className = "google-account";
 
       const email = document.createElement("span");
       email.textContent = account.account_email;
-      
-const status = document.createElement("span");
-status.className = "google-account-status";
-status.textContent = "Connected";
 
-const actions = document.createElement("details");
-actions.className = "account-actions";
+      const status = document.createElement("span");
+      status.className = "google-account-status";
+      status.textContent = "Connected";
 
-const menuButton = document.createElement("summary");
-menuButton.textContent = "⋯";
-menuButton.setAttribute("aria-label", "Account actions");
+      const actions = document.createElement("details");
+      actions.className = "account-actions";
 
-const menu = document.createElement("div");
-menu.className = "account-actions-menu";
+      const menuButton = document.createElement("summary");
+      menuButton.textContent = "⋯";
+      menuButton.setAttribute("aria-label", "Account actions");
 
-const testButton = document.createElement("button");
-testButton.textContent = "Test Connection";
+      const menu = document.createElement("div");
+      menu.className = "account-actions-menu";
 
-testButton.addEventListener("click", async () => {
-  testButton.disabled = true;
-  testButton.textContent = "Testing...";
+      const testButton = document.createElement("button");
+      testButton.textContent = "Test Connection";
 
-  try {
-    const response = await workerRequest({
-      action: "googleTestAccess",
-      email: account.account_email
+      testButton.addEventListener("click", async () => {
+        testButton.disabled = true;
+        testButton.textContent = "Testing...";
+
+        try {
+          const response = await workerRequest({
+            action: "googleTestAccess",
+            email: account.account_email
+          });
+
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(result.error || "Token refresh failed");
+          }
+
+          alert("Connection verified: " + account.account_email);
+          testButton.textContent = "Verified";
+        } catch (error) {
+          alert("Connection test failed: " + error.message);
+          testButton.textContent = "Retry";
+        } finally {
+          testButton.disabled = false;
+          actions.open = false;
+        }
+      });
+
+      const disconnectButton = document.createElement("button");
+      disconnectButton.textContent = "Disconnect";
+      disconnectButton.className = "disconnect-action";
+
+      disconnectButton.addEventListener("click", async () => {
+        if (!confirm("Disconnect " + account.account_email + " from NEXUS?")) {
+          return;
+        }
+
+        disconnectButton.disabled = true;
+        disconnectButton.textContent = "Disconnecting...";
+
+        try {
+          const response = await workerRequest({
+            action: "googleDisconnect",
+            email: account.account_email
+          });
+
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            throw new Error(result.error || "Disconnection failed");
+          }
+
+          await loadGoogleAccounts();
+        } catch (error) {
+          alert("Disconnection failed: " + error.message);
+          disconnectButton.disabled = false;
+          disconnectButton.textContent = "Disconnect";
+        }
+      });
+
+      menu.append(testButton, disconnectButton);
+      actions.append(menuButton, menu);
+
+      row.append(email, status, actions);
+      container.appendChild(row);
     });
 
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error || "Token refresh failed");
-    }
-
-    alert("Connection verified: " + account.account_email);
-    testButton.textContent = "Verified";
   } catch (error) {
-    alert("Connection test failed: " + error.message);
-    testButton.textContent = "Retry";
-  } finally {
-    testButton.disabled = false;
-    actions.open = false;
-  }
-});
+    container.innerHTML = "";
 
-const disconnectButton = document.createElement("button");
-disconnectButton.textContent = "Disconnect";
-disconnectButton.className = "disconnect-action";
+    const errorElement = document.createElement("div");
+    errorElement.className = "google-account-error";
+    errorElement.textContent = "Unable to load accounts: " + error.message;
 
-disconnectButton.addEventListener("click", async () => {
-  if (!confirm("Disconnect " + account.account_email + " from NEXUS?")) {
-    return;
-  }
-
-  disconnectButton.disabled = true;
-  disconnectButton.textContent = "Disconnecting...";
-
-  try {
-    const response = await workerRequest({
-      action: "googleDisconnect",
-      email: account.account_email
-    });
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.error || "Disconnection failed");
-    }
-
-    await loadGoogleAccounts();
-  } catch (error) {
-    alert("Disconnection failed: " + error.message);
-    disconnectButton.disabled = false;
-    disconnectButton.textContent = "Disconnect";
-  }
-});
-
-menu.append(testButton, disconnectButton);
-actions.append(menuButton, menu);
-
-row.append(email, status, actions);
-container.appendChild(row);
+    container.appendChild(errorElement);
   }
 }
   
