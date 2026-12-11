@@ -1650,6 +1650,20 @@ textarea::placeholder { color:#718597; }
       </button>
     </div>
 
+    <div class="google-drive-heading">LONG-TERM MEMORY</div>
+
+    <div id="memoryStatus" class="google-account-empty" aria-live="polite">
+      Memories have not been loaded.
+    </div>
+
+    <div id="memoryList"></div>
+
+    <div class="modal-actions">
+      <button class="primary" id="addMemory">
+        Add a memory
+      </button>
+    </div>
+    
     <button class="modal-close" id="closeProfile">
       Close
     </button>
@@ -3313,10 +3327,145 @@ document.getElementById("connectGoogleDrive")
     }
   });
 
+async function loadMemories() {
+  const status = document.getElementById("memoryStatus");
+  const list = document.getElementById("memoryList");
+
+  status.textContent = "Loading memories...";
+  list.replaceChildren();
+
+  try {
+    const response = await workerRequest({
+      action: "memoryList"
+    });
+
+    const data = await response.json();
+    const memories = data.memories || [];
+
+    if (!memories.length) {
+      status.textContent = "No saved memories yet.";
+      return;
+    }
+
+    status.textContent = memories.length + " saved memories.";
+
+    memories.forEach(memory => {
+      const row = document.createElement("div");
+      row.className = "google-account";
+
+      const details = document.createElement("div");
+
+      const content = document.createElement("div");
+      content.textContent = memory.content;
+
+      const category = document.createElement("small");
+      category.textContent = memory.category;
+
+      details.append(content, category);
+
+      const remove = document.createElement("button");
+      remove.textContent = "Delete";
+
+      remove.addEventListener("click", async () => {
+        try {
+          const previewResponse = await workerRequest({
+            action: "memoryDelete",
+            memoryId: memory.id
+          });
+
+          const preview = await previewResponse.json();
+
+          if (!preview.requiresConfirmation) {
+            throw new Error("Deletion preview unavailable.");
+          }
+
+          if (!confirm(
+            "Delete this saved memory?\n\n" +
+            preview.preview.content
+          )) return;
+
+          const resultResponse = await workerRequest({
+            action: "memoryDelete",
+            memoryId: memory.id,
+            confirmationToken: preview.confirmationToken
+          });
+
+          await resultResponse.json();
+          await loadMemories();
+
+        } catch (error) {
+          alert("Memory deletion failed: " + error.message);
+        }
+      });
+
+      row.append(details, remove);
+      list.appendChild(row);
+    });
+
+  } catch (error) {
+    status.textContent = "Unable to load memories.";
+    console.error("Memory loading failed:", error);
+  }
+}
+
+document.getElementById("addMemory")
+  .addEventListener("click", async () => {
+    const content = prompt("Enter the memory to save:");
+    if (!content || !content.trim()) return;
+
+    const category = prompt(
+      "Category: personal, professional, preferences, projects, general",
+      "general"
+    );
+
+    if (!category) return;
+
+    try {
+      const previewResponse = await workerRequest({
+        action: "memorySave",
+        content: content.trim(),
+        category: category.trim().toLowerCase()
+      });
+
+      const preview = await previewResponse.json();
+
+      if (!preview.requiresConfirmation) {
+        throw new Error("Memory confirmation unavailable.");
+      }
+
+      if (!confirm(
+        "Save this memory?\n\n" +
+        preview.preview.content +
+        "\nCategory: " + preview.preview.category
+      )) return;
+
+      const saveResponse = await workerRequest({
+        action: "memorySave",
+        content: preview.preview.content,
+        category: preview.preview.category,
+        confirmationToken: preview.confirmationToken
+      });
+
+      const result = await saveResponse.json();
+
+      alert(
+        result.saved
+          ? "Memory saved successfully."
+          : "This memory already exists."
+      );
+
+      await loadMemories();
+
+    } catch (error) {
+      alert("Memory save failed: " + error.message);
+    }
+  });
+  
 function openProfile() {
   renderProfile();
   profileModal.classList.add("open");
   loadGoogleAccounts();
+  loadMemories();
 }
 
 function closeProfile() {
