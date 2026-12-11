@@ -114,38 +114,78 @@ button { cursor:pointer; }
   margin-top:4px;
 }
 
+
 .new-chat {
-  background:var(--panel);
-  border:1px solid var(--border);
+  width:100%;
+  display:flex;
+  align-items:center;
+  background:transparent;
+  border:1px solid transparent;
   color:var(--text);
-  border-radius:10px;
-  padding:13px;
+  border-radius:9px;
+  padding:11px 12px;
   text-align:left;
-  margin-bottom:28px;
+  margin-bottom:5px;
   flex-shrink:0;
+  font-size:13px;
 }
 
 .new-chat:hover,
 .profile-button:hover {
-  border-color:var(--cyan);
+  background:#112231;
+  border-color:var(--border);
 }
 
+#historySearchPanel {
+  padding:2px 0 10px;
+  flex-shrink:0;
+}
+
+#historySearchPanel input {
+  width:100%;
+  padding:11px 12px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:#101b27;
+  color:var(--text);
+  font-size:12px;
+  outline:none;
+}
+
+#historySearchPanel input:focus {
+  border-color:var(--cyan);
+  box-shadow:0 0 0 2px rgba(88,229,255,.08);
+}
+
+#historySearchPanel input::placeholder {
+  color:var(--muted);
+}
+  
 .side-label {
   color:var(--muted);
   font-size:10px;
-  letter-spacing:2px;
-  margin:0 0 12px 8px;
+  letter-spacing:1.8px;
+  margin:19px 0 8px 8px;
   flex-shrink:0;
 }
 
 .history-list {
-  flex:1;
   min-height:0;
   overflow-y:auto;
   display:flex;
   flex-direction:column;
-  gap:5px;
+  gap:3px;
   scrollbar-width:thin;
+}
+
+#pinnedHistoryList {
+  flex:0 1 auto;
+  max-height:28%;
+  margin-bottom:4px;
+}
+
+#historyList {
+  flex:1;
 }
 
 .history-empty {
@@ -194,21 +234,21 @@ button { cursor:pointer; }
 .delete-chat:hover { color:#ff8b8b; }
 
 .sidebar-bottom {
-  margin-top:18px;
+  margin-top:auto;
+  padding-top:12px;
   flex-shrink:0;
 }
 
 .profile-button {
-  width:100%;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  text-align:left;
+  width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
   background:transparent;
   color:var(--text);
-  border:0;
-  border-top:1px solid var(--border);
-  padding:18px 0 0;
+  border:1px solid transparent;
+  border-radius:50%;
+  padding:2px;
 }
 
 .avatar {
@@ -1400,22 +1440,38 @@ textarea::placeholder { color:#718597; }
       ＋ &nbsp; New conversation
     </button>
 
-    <button class="new-chat" id="filesButton">
-  ▤ &nbsp; Files
-</button>
+    <button class="new-chat" id="searchHistoryButton">
+      ⌕ &nbsp; Search conversations
+    </button>
 
-    <div class="side-label">CONVERSATIONS</div>
+    <div id="historySearchPanel" hidden>
+      <input
+        type="search"
+        id="historySearchInput"
+        placeholder="Search conversations..."
+        autocomplete="off"
+        aria-label="Search conversation history"
+      >
+    </div>
+
+    <button class="new-chat" id="filesButton">
+      ▤ &nbsp; Files
+    </button>
+
+    <div class="side-label">PINNED</div>
+    <div class="history-list" id="pinnedHistoryList">
+      <div class="history-empty">No pinned conversations.</div>
+    </div>
+
+    <div class="side-label">RECENT</div>
     <div class="history-list" id="historyList">
       <div class="history-empty">Your conversations will appear here.</div>
     </div>
 
     <div class="sidebar-bottom">
-      <button class="profile-button" id="profileButton">
+      <button class="profile-button" id="profileButton"
+              aria-label="Open profile and settings">
         <div class="avatar" id="sidebarAvatar">S</div>
-        <div>
-          <div class="profile-name">SQCK</div>
-          <div class="profile-role">FOUNDER · AUTHORIZED USER</div>
-        </div>
       </button>
     </div>
 
@@ -3772,21 +3828,44 @@ function saveMessage(role, text, attachments = [], expiresAt = null) {
   saveConversations();
   renderHistory();
 }  
-function renderHistory() {
-  const list = document.getElementById("historyList");
-  list.innerHTML = "";
 
-  if (!conversations.length) {
-    const empty = document.createElement("div");
-    empty.className = "history-empty";
-    empty.textContent = "Your conversations will appear here.";
-    list.appendChild(empty);
-    return;
-  }
+function renderHistory(searchTerm = "") {
+  const pinnedList = document.getElementById("pinnedHistoryList");
+  const recentList = document.getElementById("historyList");
 
-  conversations
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .forEach(conversation => {
+  pinnedList.replaceChildren();
+  recentList.replaceChildren();
+
+  const query = searchTerm.trim().toLowerCase();
+
+const sorted = [...conversations]
+  .filter(conversation => {
+    if (!query) return true;
+
+    const titleMatch = (conversation.title || "")
+      .toLowerCase().includes(query);
+
+    const messageMatch = (conversation.messages || [])
+      .some(message =>
+        (message.text || "").toLowerCase().includes(query)
+      );
+
+    return titleMatch || messageMatch;
+  })
+  .sort((a, b) => b.updatedAt - a.updatedAt);
+  const pinned = sorted.filter(c => c.pinned);
+  const recent = sorted.filter(c => !c.pinned);
+
+  function renderGroup(items, container, emptyMessage) {
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "history-empty";
+      empty.textContent = emptyMessage;
+      container.appendChild(empty);
+      return;
+    }
+
+    items.forEach(conversation => {
       const row = document.createElement("div");
 
       row.className = "history-item" +
@@ -3799,6 +3878,22 @@ function renderHistory() {
 
       title.addEventListener("click", () => {
         openConversation(conversation.id);
+      });
+
+      const pin = document.createElement("button");
+      pin.className = "delete-chat";
+      pin.textContent = conversation.pinned ? "★" : "☆";
+      pin.title = conversation.pinned
+        ? "Unpin conversation"
+        : "Pin conversation";
+
+      pin.addEventListener("click", e => {
+        e.stopPropagation();
+
+        conversation.pinned = !conversation.pinned;
+
+        saveConversations();
+        renderHistory();
       });
 
       const remove = document.createElement("button");
@@ -3834,11 +3929,35 @@ function renderHistory() {
         }
       });
 
-      row.append(title, remove);
-      list.appendChild(row);
+      row.append(title, pin, remove);
+      container.appendChild(row);
     });
+  }
+
+  renderGroup(pinned, pinnedList, "No pinned conversations.");
+  renderGroup(recent, recentList, "No recent conversations.");
 }
 
+document.getElementById("searchHistoryButton")
+  .addEventListener("click", () => {
+    const panel = document.getElementById("historySearchPanel");
+    const input = document.getElementById("historySearchInput");
+
+    panel.hidden = !panel.hidden;
+
+    if (panel.hidden) {
+      input.value = "";
+      renderHistory();
+    } else {
+      input.focus();
+    }
+  });
+
+document.getElementById("historySearchInput")
+  .addEventListener("input", event => {
+    renderHistory(event.target.value);
+  });
+  
 function openConversation(id) {
   showChatView();
   const conversation = conversations.find(c => c.id === id);
