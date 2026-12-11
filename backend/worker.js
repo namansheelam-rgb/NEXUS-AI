@@ -2185,34 +2185,60 @@ const messages = [
           await processLine(buffer);
         }
 
-        if (receivedText) {
-          const finishedAt = new Date().toISOString();
+  if (receivedText) {
+  const finishedAt = new Date().toISOString();
 
-          await env.DB.prepare(`
-            INSERT INTO messages
-              (id, conversation_id, role, content, created_at)
-            VALUES (?, ?, 'assistant', ?, ?)
-          `).bind(
-            makeId(),
-            conversationId,
-            receivedText,
-            finishedAt
-          ).run();
+  const hasAttachments =
+    typeof contextMessage === "string" &&
+    contextMessage.includes("[ATTACHMENTS UPLOADED TO GOOGLE DRIVE]");
 
-          await env.DB.prepare(`
-            UPDATE conversations
-            SET updated_at = ?
-            WHERE id = ? AND user_id = ?
-          `).bind(
-            finishedAt,
-            conversationId,
-            OWNER_ID
-          ).run();
+  if (hasAttachments) {
+    const expiresAt = new Date(
+      Date.now() + 48 * 60 * 60 * 1000
+    ).toISOString();
+
+    await env.DB.prepare(`
+      INSERT INTO temporary_context
+        (id, user_id, conversation_id, source_type, source_name, content, created_at, expires_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      makeId(),
+      OWNER_ID,
+      conversationId,
+      "attachment_response",
+      null,
+      receivedText,
+      finishedAt,
+      expiresAt
+    ).run();
+
+  } else {
+    await env.DB.prepare(`
+      INSERT INTO messages
+        (id, conversation_id, role, content, created_at)
+      VALUES (?, ?, 'assistant', ?, ?)
+    `).bind(
+      makeId(),
+      conversationId,
+      receivedText,
+      finishedAt
+    ).run();
+  }
+
+  await env.DB.prepare(`
+    UPDATE conversations
+    SET updated_at = ?
+    WHERE id = ? AND user_id = ?
+  `).bind(
+    finishedAt,
+    conversationId,
+    OWNER_ID
+  ).run();
+}
 
 // Automatic permanent memory extraction disabled.
 // Memory will only be saved through explicit user authorisation.
-        }
-
+        
         controller.close();
 
       } catch (error) {
