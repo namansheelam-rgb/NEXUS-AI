@@ -1416,11 +1416,13 @@ async function verifyMemoryConfirmation(env, token, operation) {
 
     if (
       payload.operation !== operation ||
-      payload.expires < Date.now()
+      typeof payload.expires !== "number" ||
+      !Number.isFinite(payload.expires) ||
+      payload.expires <= Date.now()
     ) {
       return null;
     }
-
+    
     return payload;
   } catch {
     return null;
