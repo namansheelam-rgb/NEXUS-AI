@@ -1171,6 +1171,7 @@ async function handleList(env) {
   return json({ conversations: result.results || [] });
 }
 
+
 async function handleGet(env, body) {
   const id = body.conversationId;
 
@@ -1195,9 +1196,37 @@ async function handleGet(env, body) {
     ORDER BY created_at ASC
   `).bind(id).all();
 
+  const now = new Date().toISOString();
+
+  const temporary = await env.DB.prepare(`
+    SELECT id, content, created_at
+    FROM temporary_context
+    WHERE conversation_id = ?
+      AND user_id = ?
+      AND source_type = 'attachment_response'
+      AND expires_at > ?
+    ORDER BY created_at ASC
+  `).bind(id, OWNER_ID, now).all();
+
+  const permanentMessages = result.results || [];
+
+  const temporaryMessages = (temporary.results || []).map(item => ({
+    id: item.id,
+    role: "assistant",
+    content: item.content,
+    created_at: item.created_at
+  }));
+
+  const messages = [
+    ...permanentMessages,
+    ...temporaryMessages
+  ].sort((a, b) =>
+    a.created_at.localeCompare(b.created_at)
+  );
+
   return json({
     conversation,
-    messages: result.results || []
+    messages
   });
 }
 
