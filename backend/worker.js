@@ -61,16 +61,52 @@ function toIso(value) {
   return new Date().toISOString();
 }
 
+async function hashSessionToken(token) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token)
+  );
+
+  return base64UrlEncode(new Uint8Array(digest));
+}
+
 async function authenticate(request, env) {
   const header = request.headers.get("Authorization") || "";
   const supplied = header.startsWith("Bearer ")
     ? header.slice(7)
     : "";
 
-  return Boolean(
+  if (!supplied) return false;
+
+  // Legacy token remains available for recovery.
+  if (
     env.NEXUS_ACCESS_TOKEN &&
     constantTimeEqual(supplied, env.NEXUS_ACCESS_TOKEN.trim())
-  );
+  ) {
+    return true;
+  }
+
+  if (!env.DB) return false;
+
+  const tokenHash = await hashSessionToken(supplied);
+  const now = Math.floor(Date.now() / 1000);
+  const expiresAt = now + (30 * 24 * 60 * 60);
+
+  const session = await env.DB.prepare(`
+    UPDATE nexus_passkey_sessions
+    SET expires_at = ?, last_used_at = ?
+    WHERE token_hash = ?
+      AND revoked_at IS NULL
+      AND expires_at > ?
+    RETURNING id
+  `).bind(
+    expiresAt,
+    now,
+    tokenHash,
+    now
+  ).first();
+
+  return Boolean(session);
 }
 
 /* =========================================================
@@ -240,6 +276,169 @@ async function handlePasskeyRegisterVerify(env, body) {
   return json({
     success: true,
     message: "NEXUS passkey registered successfully."
+  });
+}
+
+/* =========================================================
+   NEXUS PASSKEY AUTHENTICATION
+========================================================= */
+
+const PASSKEY_SESSION_TTL = 30 * 24 * 60 * 60;
+
+async function handlePasskeyAuthOptions(env) {
+  const credentials = await env.DB.prepare(`
+    SELECT credential_id, transports
+    FROM nexus_passkey_credentials
+    WHERE user_id = ?
+  `).bind(OWNER_ID).all();
+
+  if (!credentials.results?.length) {
+    return json({
+      error: "No registered passkey was found."
+    }, 404);
+  }
+
+  const options = await generateAuthenticationOptions({
+    rpID: WEBAUTHN_RP_ID,
+    allowCredentials: credentials.results.map(item => ({
+      id: item.credential_id,
+      transports: item.transports
+        ? JSON.parse(item.transports)
+        : []
+    })),
+    userVerification: "required"
+  });
+
+  const challengeId = await storePasskeyChallenge(
+    env,
+    options.challenge,
+    "authentication"
+  );
+
+  return json({
+    success: true,
+    options,
+    challengeId
+  });
+}
+
+async function handlePasskeyAuthVerify(env, body) {
+  if (
+    typeof body.challengeId !== "string" ||
+    !body.response ||
+    typeof body.response.id !== "string"
+  ) {
+    return json({
+      error: "Invalid authentication response."
+    }, 400);
+  }
+
+  const stored = await consumePasskeyChallenge(
+    env,
+    body.challengeId,
+    "authentication"
+  );
+
+  if (!stored) {
+    return json({
+      error: "Authentication challenge expired or already used."
+    }, 400);
+  }
+
+  const record = await env.DB.prepare(`
+    SELECT *
+    FROM nexus_passkey_credentials
+    WHERE credential_id = ?
+      AND user_id = ?
+  `).bind(
+    body.response.id,
+    OWNER_ID
+  ).first();
+
+  if (!record) {
+    return json({
+      error: "This passkey is not registered with NEXUS."
+    }, 401);
+  }
+
+  let verification;
+
+  try {
+    verification = await verifyAuthenticationResponse({
+      response: body.response,
+      expectedChallenge: stored.challenge,
+      expectedOrigin: WEBAUTHN_ORIGIN,
+      expectedRPID: WEBAUTHN_RP_ID,
+      requireUserVerification: true,
+      credential: {
+        id: record.credential_id,
+        publicKey: base64Decode(record.public_key),
+        counter: record.counter,
+        transports: record.transports
+          ? JSON.parse(record.transports)
+          : []
+      }
+    });
+  } catch (error) {
+    console.error("Passkey authentication failed:", error);
+
+    return json({
+      error: "Passkey authentication failed."
+    }, 401);
+  }
+
+  if (!verification.verified) {
+    return json({
+      error: "Passkey verification was unsuccessful."
+    }, 401);
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+
+  await env.DB.prepare(`
+    UPDATE nexus_passkey_credentials
+    SET counter = ?, last_used_at = ?
+    WHERE credential_id = ?
+      AND user_id = ?
+  `).bind(
+    verification.authenticationInfo.newCounter,
+    now,
+    record.credential_id,
+    OWNER_ID
+  ).run();
+
+  const sessionToken = base64UrlEncode(
+    crypto.getRandomValues(new Uint8Array(32))
+  );
+
+  const tokenHash = await hashSessionToken(sessionToken);
+  const sessionId = makeId();
+  const expiresAt = now + PASSKEY_SESSION_TTL;
+
+  await env.DB.prepare(`
+    INSERT INTO nexus_passkey_sessions (
+      id,
+      user_id,
+      token_hash,
+      expires_at,
+      created_at,
+      last_used_at,
+      revoked_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, NULL)
+  `).bind(
+    sessionId,
+    OWNER_ID,
+    tokenHash,
+    expiresAt,
+    now,
+    now
+  ).run();
+
+  return json({
+    success: true,
+    sessionToken,
+    expiresAt
   });
 }
 
@@ -2905,17 +3104,28 @@ export default {
       return json({ error: "POST method required." }, 405);
     }
 
-    if (!env.NEXUS_ACCESS_TOKEN) {
-      return json({ error: "Access token is not configured." }, 500);
-    }
+if (!env.DB) {
+  return json({ error: "D1 database binding is missing." }, 500);
+}
 
-    if (!await authenticate(request, env)) {
-      return json({ error: "Unauthorized." }, 401);
-    }
+// Passkey login endpoints are public, but verify their challenges.
+const publicBody = await request.clone().json().catch(() => null);
 
-    if (!env.DB) {
-      return json({ error: "D1 database binding is missing." }, 500);
-    }
+if (publicBody?.action === "passkeyAuthOptions") {
+  return await handlePasskeyAuthOptions(env);
+}
+
+if (publicBody?.action === "passkeyAuthVerify") {
+  return await handlePasskeyAuthVerify(env, publicBody);
+}
+
+if (!env.NEXUS_ACCESS_TOKEN) {
+  return json({ error: "Access token is not configured." }, 500);
+}
+
+if (!await authenticate(request, env)) {
+  return json({ error: "Unauthorized." }, 401);
+}
 
 try {
   const contentType = request.headers.get("Content-Type") || "";
