@@ -91,6 +91,7 @@ async function authenticate(request, env) {
   const tokenHash = await hashSessionToken(supplied);
   const now = Math.floor(Date.now() / 1000);
   const expiresAt = now + (30 * 24 * 60 * 60);
+  const reauthenticationCutoff = now - (24 * 60 * 60);
 
   const session = await env.DB.prepare(`
     UPDATE nexus_passkey_sessions
@@ -98,12 +99,14 @@ async function authenticate(request, env) {
     WHERE token_hash = ?
       AND revoked_at IS NULL
       AND expires_at > ?
+      AND created_at > ?
     RETURNING id
   `).bind(
     expiresAt,
     now,
     tokenHash,
-    now
+    now,
+    reauthenticationCutoff
   ).first();
 
   return Boolean(session);
