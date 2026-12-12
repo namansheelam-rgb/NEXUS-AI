@@ -1,3 +1,9 @@
+import {
+  generateRegistrationOptions,
+  verifyRegistrationResponse,
+  generateAuthenticationOptions,
+  verifyAuthenticationResponse
+} from "@simplewebauthn/server";
 
 const ALLOWED_ORIGIN = "https://namansheelam-rgb.github.io";
 const FRONTEND_URL = "https://namansheelam-rgb.github.io/NEXUS-AI/";
