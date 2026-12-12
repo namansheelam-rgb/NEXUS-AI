@@ -325,6 +325,107 @@ async function handleGoogleDriveList(env, body) {
   });
 }
 
+async function handleGoogleDriveThumbnail(env, body) {
+  const email =
+    typeof body.email === "string"
+      ? body.email.toLowerCase().trim()
+      : "";
+
+  const fileId =
+    typeof body.fileId === "string"
+      ? body.fileId.trim()
+      : "";
+
+  if (!email || !fileId) {
+    return json({
+      error: "Google account and file ID are required."
+    }, 400);
+  }
+
+  const accessToken = await getGoogleAccessToken(env, email);
+
+  const metadataUrl = new URL(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`
+  );
+
+  metadataUrl.searchParams.set(
+    "fields",
+    "id,mimeType,thumbnailLink"
+  );
+
+  const metadataResponse = await fetch(metadataUrl.toString(), {
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    }
+  });
+
+  const metadata = await metadataResponse.json();
+
+  if (!metadataResponse.ok) {
+    return json({
+      error: metadata.error?.message || "Unable to retrieve thumbnail metadata."
+    }, metadataResponse.status);
+  }
+
+  if (metadata.id !== fileId) {
+    return json({
+      error: "Google Drive returned unexpected file metadata."
+    }, 502);
+  }
+
+  if (!metadata.thumbnailLink) {
+    return json({
+      error: "No thumbnail is available for this file."
+    }, 404);
+  }
+
+ let thumbnailUrl;
+
+try {
+  thumbnailUrl = new URL(metadata.thumbnailLink);
+} catch {
+  return json({
+    error: "Google Drive returned an invalid thumbnail URL."
+  }, 502);
+}
+
+  if (
+  thumbnailUrl.protocol !== "https:" ||
+  !(
+    thumbnailUrl.hostname === "googleusercontent.com" ||
+    thumbnailUrl.hostname.endsWith(".googleusercontent.com")
+  )
+) {
+    
+  return json({
+      error: "Google Drive returned an unsupported thumbnail URL."
+    }, 502);
+  }
+
+  const thumbnailResponse = await fetch(thumbnailUrl.toString(), {
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    }
+  });
+
+  if (!thumbnailResponse.ok) {
+    return json({
+      error: "Unable to retrieve file thumbnail."
+    }, thumbnailResponse.status);
+  }
+
+  return new Response(thumbnailResponse.body, {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      "Content-Type":
+        thumbnailResponse.headers.get("Content-Type") || "image/jpeg",
+      "Cache-Control": "private, max-age=300",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
+}
+
 async function handleGoogleDriveFileContent(env, body) {
   const email =
     typeof body.email === "string"
@@ -2693,6 +2794,9 @@ try {
         case "googleDriveList":
           return await handleGoogleDriveList(env, body);
 
+        case "googleDriveThumbnail":
+          return await handleGoogleDriveThumbnail(env, body);
+      
         case "googleDriveFileContent":
            return await handleGoogleDriveFileContent(env, body);
 
