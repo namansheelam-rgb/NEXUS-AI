@@ -277,7 +277,21 @@ async function handleGoogleDriveList(env, body) {
 
   url.searchParams.set("pageSize", "50");
   url.searchParams.set("orderBy", "modifiedTime desc");
-  url.searchParams.set("q", "trashed = false");
+
+  const folderId =
+  typeof body.folderId === "string" && body.folderId.trim()
+    ? body.folderId.trim()
+    : "root";
+
+  const escapedFolderId = folderId
+  .replace(/\\/g, "\\\\")
+  .replace(/'/g, "\\'");
+
+  url.searchParams.set(
+  "q",
+  `'${escapedFolderId}' in parents and trashed = false`
+);
+  
   url.searchParams.set(
     "fields",
     "nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,thumbnailLink)"
