@@ -3562,6 +3562,10 @@ async function renderPdfPreview(blob, content) {
 
   await renderPage();
 }
+
+let activeDrivePreviewUrl = null;
+let driveLongPressTriggered = false;
+let driveLongPressTimer = null;
   
 async function openDriveFilePreview(file, email) {
   if (file.mimeType === "application/vnd.google-apps.folder") {
