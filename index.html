@@ -4013,8 +4013,8 @@ fileIcon.appendChild(fallbackIcon);
 fileIcon.setAttribute("aria-hidden", "true");
 
 if (
-  file.thumbnailLink &&
-  mimeType !== "application/vnd.google-apps.folder"
+  fileCategory === "image" &&
+  file.id
 ) {
   const thumbnail = document.createElement("img");
 
@@ -4027,7 +4027,7 @@ if (
   fileIcon.appendChild(thumbnail);
   driveThumbnailObserver.observe(thumbnail);
 }
-
+      
 row.dataset.name = fileName.toLowerCase();
 row.dataset.type = (file.mimeType || "").toLowerCase();
 row.dataset.extension = extension;
