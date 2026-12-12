@@ -1376,6 +1376,54 @@ background:#0c1722;
   transition:border-color .2s, background .2s;
 }
 
+/* FILE AND FOLDER ICONS */
+
+.drive-file-icon {
+  display:grid;
+  place-items:center;
+  flex:0 0 42px;
+  width:42px;
+  height:42px;
+  border-radius:10px;
+  font-size:21px;
+  line-height:1;
+}
+
+.drive-file-icon.folder {
+  background:rgba(76,160,255,.14);
+  color:#65aaff;
+}
+
+.drive-file-icon.pdf {
+  background:rgba(255,85,85,.13);
+  color:#ff7777;
+}
+
+.drive-file-icon.image {
+  background:rgba(180,120,255,.14);
+  color:#bb91ff;
+}
+
+.drive-file-icon.document {
+  background:rgba(76,160,255,.13);
+  color:#65aaff;
+}
+
+.drive-file-icon.spreadsheet {
+  background:rgba(65,190,125,.14);
+  color:#60d69a;
+}
+
+.drive-file-icon.presentation {
+  background:rgba(255,175,65,.14);
+  color:#ffbd68;
+}
+
+.drive-file-icon.generic {
+  background:rgba(150,165,180,.13);
+  color:#aab8c7;
+}
+
 .drive-file-info {
   display:flex;
   flex:1;
@@ -3611,6 +3659,45 @@ const fileName = file.name || "Unnamed file";
 const extension = fileName.includes(".")
   ? fileName.split(".").pop().toLowerCase()
   : "";
+      
+const mimeType = (file.mimeType || "").toLowerCase();
+
+let fileCategory = "generic";
+let fileSymbol = "▤";
+
+if (mimeType === "application/vnd.google-apps.folder") {
+  fileCategory = "folder";
+  fileSymbol = "📁";
+} else if (mimeType === "application/pdf" || extension === "pdf") {
+  fileCategory = "pdf";
+  fileSymbol = "PDF";
+} else if (mimeType.startsWith("image/")) {
+  fileCategory = "image";
+  fileSymbol = "▧";
+} else if (
+  mimeType.includes("spreadsheet") ||
+  ["xls", "xlsx", "csv", "ods"].includes(extension)
+) {
+  fileCategory = "spreadsheet";
+  fileSymbol = "▦";
+} else if (
+  mimeType.includes("presentation") ||
+  ["ppt", "pptx", "odp"].includes(extension)
+) {
+  fileCategory = "presentation";
+  fileSymbol = "▤";
+} else if (
+  mimeType.includes("document") ||
+  ["doc", "docx", "txt", "rtf"].includes(extension)
+) {
+  fileCategory = "document";
+  fileSymbol = "▤";
+}
+
+const fileIcon = document.createElement("div");
+fileIcon.className = "drive-file-icon " + fileCategory;
+fileIcon.textContent = fileSymbol;
+fileIcon.setAttribute("aria-hidden", "true");
 
 row.dataset.name = fileName.toLowerCase();
 row.dataset.type = (file.mimeType || "").toLowerCase();
@@ -3785,7 +3872,7 @@ deleteAction.addEventListener("click", async event => {
       
   menuWrap.append(menuButton, menu);
 
-  row.append(selectButton, info, menuWrap);
+row.append(selectButton, fileIcon, info, menuWrap);
 
   // Normal tap opens preview
   row.addEventListener("click", () => {
