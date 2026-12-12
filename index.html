@@ -1452,12 +1452,14 @@ background:#0c1722;
 /* FILE AND FOLDER ICONS */
 
 .drive-file-icon {
+  position:relative;
   display:grid;
   place-items:center;
   flex:0 0 auto;
   width:100%;
   height:96px;
   border-radius:10px;
+  overflow:hidden;
   font-size:46px;
   line-height:1;
   margin-top:4px;
@@ -3290,49 +3292,64 @@ async function loadDriveThumbnail(img) {
   const fileId = img.dataset.fileId;
   const email = img.dataset.email;
 
-  try {
-    const response = await workerRequest({
+  const sources = [
+    {
       action: "googleDriveThumbnail",
-      email: email,
-      fileId: fileId
-    });
-
-    const blob = await response.blob();
-
-    if (!blob.type.startsWith("image/")) {
-      throw new Error("Invalid thumbnail format.");
+      email,
+      fileId
+    },
+    {
+      action: "googleDriveFileContent",
+      email,
+      fileId
     }
+  ];
 
-    const objectUrl = URL.createObjectURL(blob);
-    driveThumbnailObjectUrls.push(objectUrl);
+  for (const request of sources) {
+    let objectUrl = null;
 
+    try {
+      const response = await workerRequest(request);
 
-  img.onload = () => {
-    const fallback = img.previousElementSibling;
-    if (fallback) fallback.hidden = true;
-  };
-    img.src = objectUrl;
-    img.hidden = false;
-  } catch (error) {
-    img.remove();
+      if (!response.ok) {
+        throw new Error("Image retrieval failed.");
+      }
+
+      const blob = await response.blob();
+
+      if (!blob.type.startsWith("image/")) {
+        throw new Error("Invalid image format.");
+      }
+
+      objectUrl = URL.createObjectURL(blob);
+
+      img.hidden = false;
+
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = objectUrl;
+      });
+
+      driveThumbnailObjectUrls.push(objectUrl);
+
+      const fallback = img.previousElementSibling;
+      if (fallback) fallback.hidden = true;
+
+      return;
+
+    } catch (error) {
+      img.hidden = true;
+      img.removeAttribute("src");
+
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
   }
-}
 
-driveThumbnailObserver = new IntersectionObserver(entries => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      const img = entry.target;
-      driveThumbnailObserver.unobserve(img);
-      loadDriveThumbnail(img);
-    }
-  });
-}, {
-  rootMargin: "150px"
-});
-  
-let activeDrivePreviewUrl = null;
-let driveLongPressTimer = null;
-let driveLongPressTriggered = false;
+  img.remove();
+}
 
 function updateDriveSelectionUI() {
   const bar = document.getElementById("driveSelectionBar");
@@ -3995,7 +4012,7 @@ fallbackIcon.textContent = fileSymbol;
 fileIcon.appendChild(fallbackIcon);
 fileIcon.setAttribute("aria-hidden", "true");
 
-      if (
+if (
   file.thumbnailLink &&
   mimeType !== "application/vnd.google-apps.folder"
 ) {
@@ -4010,7 +4027,7 @@ fileIcon.setAttribute("aria-hidden", "true");
   fileIcon.appendChild(thumbnail);
   driveThumbnailObserver.observe(thumbnail);
 }
-      
+
 row.dataset.name = fileName.toLowerCase();
 row.dataset.type = (file.mimeType || "").toLowerCase();
 row.dataset.extension = extension;
