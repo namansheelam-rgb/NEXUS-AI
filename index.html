@@ -3766,11 +3766,15 @@ async function loadDriveFiles() {
   list.textContent = "Loading Google Drive files...";
 
   try {
-    const response = await workerRequest({
-      action: "googleDriveList",
-      email: email
-    });
+   const currentFolder =
+     driveFolderStack[driveFolderStack.length - 1];
 
+   const response = await workerRequest({
+     action: "googleDriveList",
+     email: email,
+     folderId: currentFolder.id || "root"
+  });
+    
     const data = await response.json();
 
     if (!response.ok) {
@@ -3873,14 +3877,17 @@ row.dataset.modified = file.modifiedTime || "";
   const menu = document.createElement("div");
   menu.className = "drive-file-menu";
   
+const isFolder =
+  file.mimeType === "application/vnd.google-apps.folder";
+
 const previewAction = document.createElement("button");
 previewAction.type = "button";
-previewAction.textContent = "Preview";
+previewAction.textContent = isFolder ? "Open folder" : "Preview";
 
 const detailsAction = document.createElement("button");
 detailsAction.type = "button";
-detailsAction.textContent = "File details";
-
+detailsAction.textContent = isFolder ? "Folder details" : "File details";
+      
 const selectAction = document.createElement("button");
 selectAction.type = "button";
 selectAction.textContent = "Select";
@@ -3949,12 +3956,18 @@ deleteAction.className = "danger";
   });
 
   // Preview action
+      
   previewAction.addEventListener("click", event => {
-    event.stopPropagation();
-    closeFileMenu();
-    openDriveFilePreview(file, email);
-  });
+  event.stopPropagation();
+  closeFileMenu();
 
+  if (isFolder) {
+    openDriveFolder(file);
+  } else {
+    openDriveFilePreview(file, email);
+  }
+});
+      
   // Select / deselect action
   selectAction.addEventListener("click", event => {
     event.stopPropagation();
@@ -4009,16 +4022,20 @@ deleteAction.addEventListener("click", async event => {
 
 row.append(selectButton, fileIcon, info, menuWrap);
 
-  // Normal tap opens preview
-  row.addEventListener("click", () => {
-    if (driveLongPressTriggered) {
-      driveLongPressTriggered = false;
-      return;
-    }
+ // Normal tap opens folder or file preview
+row.addEventListener("click", () => {
+  if (driveLongPressTriggered) {
+    driveLongPressTriggered = false;
+    return;
+  }
 
+  if (file.mimeType === "application/vnd.google-apps.folder") {
+    openDriveFolder(file);
+  } else {
     openDriveFilePreview(file, email);
-  });
-
+  }
+});
+      
   // Touch long-press selects file
   row.addEventListener("pointerdown", event => {
     if (
@@ -4059,10 +4076,14 @@ row.append(selectButton, fileIcon, info, menuWrap);
     if (event.target !== row) return;
 
     if (event.key === "Enter") {
-      event.preventDefault();
-      openDriveFilePreview(file, email);
-    }
+  event.preventDefault();
 
+  if (file.mimeType === "application/vnd.google-apps.folder") {
+    openDriveFolder(file);
+  } else {
+    openDriveFilePreview(file, email);
+  }
+}
     if (event.key === " ") {
       event.preventDefault();
       toggleThisFileSelection();
@@ -5541,9 +5562,25 @@ messageInput.addEventListener("input", () => {
 document.getElementById("newChat")
   .addEventListener("click", newConversation);
   
-filesButton.addEventListener("click", () => {
+filesButton.addEventListener("click", async () => {
   showFilesView();
-  loadDriveAccountOptions();
+
+  const previousAccount =
+    document.getElementById("driveAccountSelect").value;
+
+  await loadDriveAccountOptions();
+
+  const currentAccount =
+    document.getElementById("driveAccountSelect").value;
+
+  if (currentAccount !== previousAccount) {
+    driveFolderStack = [
+      { id: null, name: "My Files" }
+    ];
+  }
+
+  renderDriveBreadcrumbs();
+  await loadDriveFiles();
 });
   
 document.getElementById("driveAccountSelect")
