@@ -74,6 +74,176 @@ async function authenticate(request, env) {
 }
 
 /* =========================================================
+   NEXUS PASSKEY REGISTRATION
+========================================================= */
+
+const WEBAUTHN_RP_ID = "namansheelam-rgb.github.io";
+const WEBAUTHN_ORIGIN = "https://namansheelam-rgb.github.io";
+const WEBAUTHN_RP_NAME = "NEXUS AI";
+const PASSKEY_CHALLENGE_TTL = 5 * 60;
+
+async function storePasskeyChallenge(env, challenge, purpose) {
+  const id = makeId();
+  const now = Math.floor(Date.now() / 1000);
+
+  await env.DB.prepare(`
+    INSERT INTO nexus_passkey_challenges
+      (id, challenge, purpose, expires_at, created_at)
+    VALUES (?, ?, ?, ?, ?)
+  `).bind(
+    id,
+    challenge,
+    purpose,
+    now + PASSKEY_CHALLENGE_TTL,
+    now
+  ).run();
+
+  return id;
+}
+
+async function consumePasskeyChallenge(env, id, purpose) {
+  const now = Math.floor(Date.now() / 1000);
+
+  return await env.DB.prepare(`
+    DELETE FROM nexus_passkey_challenges
+    WHERE id = ?
+      AND purpose = ?
+      AND expires_at > ?
+    RETURNING challenge
+  `).bind(id, purpose, now).first();
+}
+
+async function handlePasskeyRegisterOptions(env) {
+  const existing = await env.DB.prepare(`
+    SELECT credential_id
+    FROM nexus_passkey_credentials
+    WHERE user_id = ?
+  `).bind(OWNER_ID).all();
+
+  const options = await generateRegistrationOptions({
+    rpName: WEBAUTHN_RP_NAME,
+    rpID: WEBAUTHN_RP_ID,
+    userID: new TextEncoder().encode(OWNER_ID),
+    userName: "NEXUS Owner",
+    userDisplayName: "NEXUS Owner",
+    attestationType: "none",
+    excludeCredentials: (existing.results || []).map(item => ({
+      id: item.credential_id
+    })),
+    authenticatorSelection: {
+      residentKey: "required",
+      userVerification: "required",
+      authenticatorAttachment: "platform"
+    }
+  });
+
+  const challengeId = await storePasskeyChallenge(
+    env,
+    options.challenge,
+    "registration"
+  );
+
+  return json({
+    success: true,
+    options,
+    challengeId
+  });
+}
+
+async function handlePasskeyRegisterVerify(env, body) {
+  if (
+    typeof body.challengeId !== "string" ||
+    !body.response ||
+    typeof body.response !== "object"
+  ) {
+    return json({
+      error: "Invalid passkey registration response."
+    }, 400);
+  }
+
+  const stored = await consumePasskeyChallenge(
+    env,
+    body.challengeId,
+    "registration"
+  );
+
+  if (!stored) {
+    return json({
+      error: "Registration challenge expired or already used."
+    }, 400);
+  }
+
+  let verification;
+
+  try {
+    verification = await verifyRegistrationResponse({
+      response: body.response,
+      expectedChallenge: stored.challenge,
+      expectedOrigin: WEBAUTHN_ORIGIN,
+      expectedRPID: WEBAUTHN_RP_ID,
+      requireUserVerification: true
+    });
+  } catch (error) {
+    console.error("Passkey registration verification failed:", error);
+
+    return json({
+      error: "Passkey verification failed."
+    }, 400);
+  }
+
+  if (!verification.verified || !verification.registrationInfo) {
+    return json({
+      error: "Passkey registration was not verified."
+    }, 400);
+  }
+
+  const {
+    credential,
+    credentialDeviceType,
+    credentialBackedUp
+  } = verification.registrationInfo;
+
+  const now = Math.floor(Date.now() / 1000);
+
+  try {
+    await env.DB.prepare(`
+      INSERT INTO nexus_passkey_credentials (
+        credential_id,
+        user_id,
+        public_key,
+        counter,
+        transports,
+        device_type,
+        backed_up,
+        created_at,
+        last_used_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+    `).bind(
+      credential.id,
+      OWNER_ID,
+      base64UrlEncode(credential.publicKey),
+      credential.counter,
+      JSON.stringify(body.response.response?.transports || []),
+      credentialDeviceType,
+      credentialBackedUp ? 1 : 0,
+      now
+    ).run();
+  } catch (error) {
+    console.error("Passkey credential storage failed:", error);
+
+    return json({
+      error: "Unable to save the passkey."
+    }, 500);
+  }
+
+  return json({
+    success: true,
+    message: "NEXUS passkey registered successfully."
+  });
+}
+
+/* =========================================================
    GOOGLE OAUTH AND ENCRYPTION
 ========================================================= */
 
@@ -2764,6 +2934,12 @@ try {
 
   switch (body.action || "chat") {
 
+    case "passkeyRegisterOptions":
+      return await handlePasskeyRegisterOptions(env);
+
+    case "passkeyRegisterVerify":
+      return await handlePasskeyRegisterVerify(env, body);
+      
     case "chat":
           return await handleChat(env, body);
 
