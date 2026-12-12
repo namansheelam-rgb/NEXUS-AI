@@ -1356,6 +1356,73 @@ background:#0c1722;
   min-width:0;
 }
 
+/* GOOGLE DRIVE FOLDER NAVIGATION */
+
+.drive-navigation {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:0 0 20px;
+  min-width:0;
+  overflow:hidden;
+}
+
+#driveBackButton {
+  flex:0 0 36px;
+  width:36px;
+  height:36px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--panel);
+  color:var(--text);
+  font-size:20px;
+  cursor:pointer;
+}
+
+#driveBackButton:disabled {
+  opacity:.35;
+  cursor:not-allowed;
+}
+
+#driveBreadcrumbs {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  overflow-x:auto;
+  white-space:nowrap;
+  scrollbar-width:none;
+}
+
+#driveBreadcrumbs::-webkit-scrollbar {
+  display:none;
+}
+
+#driveBreadcrumbs button {
+  padding:5px 2px;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-size:13px;
+  cursor:pointer;
+}
+
+#driveBreadcrumbs button:last-child {
+  color:var(--cyan);
+  font-weight:600;
+}
+
+#driveBreadcrumbs button:not(:last-child)::after {
+  content:"/";
+  margin-left:9px;
+  color:var(--muted);
+  opacity:.6;
+}
+
+#driveBreadcrumbs button:hover {
+  color:var(--cyan);
+}
+
 #driveFileList {
   display:grid;
   gap:10px;
@@ -1957,7 +2024,23 @@ background:#0c1722;
     <option value="type-asc">File type</option>
   </select>
 </div>
-
+  
+<div class="drive-navigation">
+  <button
+    id="driveBackButton"
+    type="button"
+    aria-label="Go back"
+    disabled
+  >
+    ←
+  </button>
+  <nav id="driveBreadcrumbs" aria-label="Folder navigation">
+    <button type="button" data-folder-index="0">
+      My Files
+    </button>
+  </nav>
+</div>
+  
 <div class="drive-selection-bar" id="driveSelectionBar" hidden>
   <span id="driveSelectionCount">0 selected</span>
   <div class="drive-selection-actions">
@@ -1965,13 +2048,12 @@ background:#0c1722;
     <button id="deleteSelectedDriveFiles" type="button" class="danger">
       Delete selected
     </button>
-
     <button id="clearDriveSelection" type="button">
       Clear selection
     </button>
   </div>
 </div>
-  
+
   <div id="driveFileList" aria-live="polite">
     <p>Select a Google account to browse its files.</p>
   </div>
@@ -3043,6 +3125,59 @@ async function loadDriveAccountOptions() {
 
 const selectedDriveFiles = new Map();
 
+/* GOOGLE DRIVE — FOLDER NAVIGATION */
+
+let driveFolderStack = [
+  { id: null, name: "My Files" }
+];
+
+function renderDriveBreadcrumbs() {
+  const container = document.getElementById("driveBreadcrumbs");
+  const backButton = document.getElementById("driveBackButton");
+
+  container.innerHTML = "";
+
+  driveFolderStack.forEach((folder, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = folder.name;
+    button.dataset.folderIndex = index;
+    button.setAttribute(
+      "aria-current",
+      index === driveFolderStack.length - 1 ? "location" : "false"
+    );
+
+    container.appendChild(button);
+  });
+
+  backButton.disabled = driveFolderStack.length <= 1;
+}
+
+async function navigateDriveToFolder(index) {
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= driveFolderStack.length
+  ) return;
+
+  driveFolderStack = driveFolderStack.slice(0, index + 1);
+
+  renderDriveBreadcrumbs();
+  await loadDriveFiles();
+}
+
+async function openDriveFolder(folder) {
+  if (!folder?.id) return;
+
+  driveFolderStack.push({
+    id: folder.id,
+    name: folder.name || "Unnamed folder"
+  });
+
+  renderDriveBreadcrumbs();
+  await loadDriveFiles();
+}
+  
 let activeDrivePreviewUrl = null;
 let driveLongPressTimer = null;
 let driveLongPressTriggered = false;
@@ -5410,9 +5545,31 @@ filesButton.addEventListener("click", () => {
   showFilesView();
   loadDriveAccountOptions();
 });
+  
+document.getElementById("driveAccountSelect")
+  .addEventListener("change", () => {
+    driveFolderStack = [
+      { id: null, name: "My Files" }
+    ];
 
-  document.getElementById("driveAccountSelect")
-  .addEventListener("change", loadDriveFiles);
+    renderDriveBreadcrumbs();
+    loadDriveFiles();
+  });
+
+document.getElementById("driveBackButton")
+  .addEventListener("click", () => {
+    navigateDriveToFolder(driveFolderStack.length - 2);
+  });
+
+document.getElementById("driveBreadcrumbs")
+  .addEventListener("click", event => {
+    const button = event.target.closest("button[data-folder-index]");
+    if (!button) return;
+
+    navigateDriveToFolder(
+      Number(button.dataset.folderIndex)
+    );
+  });
 
 document.getElementById("refreshDriveFiles")
   .addEventListener("click", loadDriveFiles);
