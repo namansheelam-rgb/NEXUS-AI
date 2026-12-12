@@ -1463,6 +1463,16 @@ background:#0c1722;
   margin-top:4px;
 }
 
+.drive-file-thumbnail {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  border-radius:10px;
+  background:var(--panel, #171b22);
+}
+  
 .drive-file-icon.folder {
   background:rgba(76,160,255,.12);
   color:#65aaff;
@@ -3272,6 +3282,53 @@ async function openDriveFolder(folder) {
   renderDriveBreadcrumbs();
   await loadDriveFiles();
 }
+
+let driveThumbnailObjectUrls = [];  
+let driveThumbnailObserver = null;
+
+async function loadDriveThumbnail(img) {
+  const fileId = img.dataset.fileId;
+  const email = img.dataset.email;
+
+  try {
+    const response = await workerRequest({
+      action: "googleDriveThumbnail",
+      email: email,
+      fileId: fileId
+    });
+
+    const blob = await response.blob();
+
+    if (!blob.type.startsWith("image/")) {
+      throw new Error("Invalid thumbnail format.");
+    }
+
+    const objectUrl = URL.createObjectURL(blob);
+    driveThumbnailObjectUrls.push(objectUrl);
+
+
+  img.onload = () => {
+    const fallback = img.previousElementSibling;
+    if (fallback) fallback.hidden = true;
+  };
+    img.src = objectUrl;
+    img.hidden = false;
+  } catch (error) {
+    img.remove();
+  }
+}
+
+driveThumbnailObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const img = entry.target;
+      driveThumbnailObserver.unobserve(img);
+      loadDriveThumbnail(img);
+    }
+  });
+}, {
+  rootMargin: "150px"
+});
   
 let activeDrivePreviewUrl = null;
 let driveLongPressTimer = null;
@@ -3852,7 +3909,9 @@ async function loadDriveFiles() {
   const email = select.value;
 
   clearDriveSelection();
-
+driveThumbnailObjectUrls.forEach(url => URL.revokeObjectURL(url));
+driveThumbnailObjectUrls = [];
+  
   if (!email) {
     list.textContent = "Select a Google account first.";
     return;
@@ -3930,9 +3989,28 @@ if (mimeType === "application/vnd.google-apps.folder") {
 
 const fileIcon = document.createElement("div");
 fileIcon.className = "drive-file-icon " + fileCategory;
-fileIcon.textContent = fileSymbol;
+
+const fallbackIcon = document.createElement("span");
+fallbackIcon.textContent = fileSymbol;
+fileIcon.appendChild(fallbackIcon);
 fileIcon.setAttribute("aria-hidden", "true");
 
+      if (
+  file.thumbnailLink &&
+  mimeType !== "application/vnd.google-apps.folder"
+) {
+  const thumbnail = document.createElement("img");
+
+  thumbnail.className = "drive-file-thumbnail";
+  thumbnail.alt = "";
+  thumbnail.hidden = true;
+  thumbnail.dataset.fileId = file.id;
+  thumbnail.dataset.email = email;
+
+  fileIcon.appendChild(thumbnail);
+  driveThumbnailObserver.observe(thumbnail);
+}
+      
 row.dataset.name = fileName.toLowerCase();
 row.dataset.type = (file.mimeType || "").toLowerCase();
 row.dataset.extension = extension;
