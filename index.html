@@ -2352,6 +2352,188 @@ textarea::placeholder {
     border-radius: 18px;
   }
 }
+
+/* ==========================================
+   NEXUS FILES — FLOATING WINDOW
+========================================== */
+
+.files-window-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background: rgba(5, 8, 12, .58);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+}
+
+.files-window-overlay[hidden] {
+  display: none !important;
+}
+
+.files-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  height: min(760px, 100%);
+  min-width: 320px;
+  min-height: 300px;
+  overflow: hidden;
+  border: 1px solid rgba(138,188,230,.28);
+  border-radius: 20px;
+  background: var(--files-bg);
+  box-shadow: 0 28px 100px rgba(0,0,0,.55);
+}
+
+.files-window-titlebar {
+  flex: 0 0 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 0 20px;
+  background: #17283a;
+  border-bottom: 1px solid var(--files-border);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.files-window-titlebar:active {
+  cursor: grabbing;
+}
+
+.files-window-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #dce9f5;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 2px;
+}
+
+.files-window-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--files-accent);
+  box-shadow: 0 0 9px rgba(138,188,230,.5);
+}
+
+.files-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.files-window-controls button {
+  width: 32px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 8px;
+  background: rgba(255,255,255,.045);
+  color: #dce9f5;
+  font-size: 17px;
+}
+
+.files-window-controls button:hover {
+  background: rgba(255,255,255,.12);
+}
+
+#filesClose:hover {
+  background: #8d3942;
+  border-color: #a64b55;
+}
+
+.files-window-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.files-window-body .files-workspace {
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--files-bg);
+  color: #e6eef7;
+}
+
+.files-window-body .files-header h2 {
+  color: var(--files-accent);
+}
+
+.files-window-body .files-header button,
+.files-window-body .files-toolbar select,
+.files-window-body .files-toolbar input,
+.files-window-body #driveBackButton {
+  background: var(--files-panel);
+  border-color: var(--files-border);
+  color: #e6eef7;
+}
+
+.files-window-body .drive-file-row {
+  background: var(--files-panel);
+  border-color: var(--files-border);
+}
+
+.files-window-body .drive-file-row:hover {
+  border-color: var(--files-accent);
+}
+
+/* Maximised state */
+
+.files-window.is-maximized {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+}
+
+/* Smaller screens, including iPad */
+
+@media(max-width: 850px) {
+  .files-window-overlay {
+    padding: 12px;
+  }
+
+  .files-window {
+    width: 100%;
+    height: min(850px, 100%);
+  }
+
+  .files-window-body .files-workspace {
+    padding: 18px;
+  }
+
+  .files-window-body .files-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .files-window-body .files-toolbar select {
+    min-width: 0;
+    flex: 1 1 150px;
+  }
+}
+
+@media(max-width: 480px) {
+  .files-window-overlay {
+    padding: 5px;
+  }
+
+  .files-window {
+    border-radius: 14px;
+  }
+
+  .files-window-body .files-workspace {
+    padding: 13px;
+  }
+}
   
 </style>
 </head>
@@ -2445,7 +2627,30 @@ textarea::placeholder {
 
       <div class="chat" id="chat"></div>
 <!-- FILES WORKSPACE -->
-<div class="files-workspace" id="filesWorkspace" hidden>
+
+<div class="files-window-overlay" id="filesWindowOverlay" hidden>
+  <section class="files-window" id="filesWindow"
+           role="dialog" aria-modal="true"
+           aria-labelledby="filesWindowTitle">
+
+    <header class="files-window-titlebar" id="filesWindowTitlebar">
+      <div class="files-window-heading">
+        <span class="files-window-indicator"></span>
+        <span id="filesWindowTitle">NEXUS FILES</span>
+      </div>
+
+      <div class="files-window-controls">
+        <button type="button" id="filesMinimize"
+                aria-label="Minimise window" title="Minimise">−</button>
+        <button type="button" id="filesMaximize"
+                aria-label="Maximise window" title="Maximise">□</button>
+        <button type="button" id="filesClose"
+                aria-label="Close Files" title="Close">×</button>
+      </div>
+    </header>
+
+    <div class="files-window-body">
+      <div class="files-workspace" id="filesWorkspace" hidden>
 
   <div class="files-header">
     <div>
@@ -2550,8 +2755,11 @@ textarea::placeholder {
       </button>
 
     </div>
+ 
   </div>
-  
+      </div>
+    </div>
+  </section>
 </div>
     </section>
 
@@ -3654,6 +3862,15 @@ const welcome = document.getElementById("welcome");
 
   const filesWorkspace =
   document.getElementById("filesWorkspace");
+  
+const filesWindowOverlay =
+  document.getElementById("filesWindowOverlay");
+
+const filesWindow =
+  document.getElementById("filesWindow");
+
+// Move the floating window outside the clipped chat layout.
+document.body.appendChild(filesWindowOverlay);
 
 const filesButton =
   document.getElementById("filesButton");
@@ -5677,16 +5894,15 @@ function newConversation() {
 }
 
 function showFilesView() {
-  welcome.style.display = "none";
-  chat.style.display = "none";
   filesWorkspace.hidden = false;
-  inputArea.style.display = "none";
+  filesWindowOverlay.hidden = false;
+  document.body.style.overflow = "hidden";
 }
 
 function showChatView() {
+  filesWindowOverlay.hidden = true;
   filesWorkspace.hidden = true;
-  chat.style.display = "";
-  inputArea.style.display = "";
+  document.body.style.overflow = "";
 }
   
 /* ==========================================
@@ -6441,6 +6657,84 @@ filesButton.addEventListener("click", async () => {
   renderDriveBreadcrumbs();
   await loadDriveFiles();
 });
+
+/* ==========================================
+   FILES WINDOW CONTROLS
+========================================== */
+
+const filesClose = document.getElementById("filesClose");
+const filesMaximize = document.getElementById("filesMaximize");
+const filesMinimize = document.getElementById("filesMinimize");
+const filesTitlebar = document.getElementById("filesWindowTitlebar");
+
+filesClose.addEventListener("click", showChatView);
+filesMinimize.addEventListener("click", showChatView);
+
+filesWindowOverlay.addEventListener("click", event => {
+  if (event.target === filesWindowOverlay) {
+    showChatView();
+  }
+});
+
+filesMaximize.addEventListener("click", () => {
+  filesWindow.classList.toggle("is-maximized");
+
+  filesMaximize.textContent =
+    filesWindow.classList.contains("is-maximized") ? "❐" : "□";
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !filesWindowOverlay.hidden) {
+    showChatView();
+  }
+});
+
+/* Window dragging */
+
+let filesDragging = false;
+let filesDragX = 0;
+let filesDragY = 0;
+let filesStartLeft = 0;
+let filesStartTop = 0;
+
+filesTitlebar.addEventListener("pointerdown", event => {
+  if (event.target.closest("button")) return;
+  if (filesWindow.classList.contains("is-maximized")) return;
+
+  filesDragging = true;
+
+  const rect = filesWindow.getBoundingClientRect();
+
+  filesDragX = event.clientX;
+  filesDragY = event.clientY;
+  filesStartLeft = rect.left;
+  filesStartTop = rect.top;
+
+  filesTitlebar.setPointerCapture(event.pointerId);
+});
+
+filesTitlebar.addEventListener("pointermove", event => {
+  if (!filesDragging) return;
+
+  const nextLeft = filesStartLeft + event.clientX - filesDragX;
+  const nextTop = filesStartTop + event.clientY - filesDragY;
+
+  const maxLeft = window.innerWidth - 100;
+  const maxTop = window.innerHeight - 60;
+
+  filesWindow.style.position = "fixed";
+  filesWindow.style.left =
+    Math.max(0, Math.min(nextLeft, maxLeft)) + "px";
+  filesWindow.style.top =
+    Math.max(0, Math.min(nextTop, maxTop)) + "px";
+});
+
+function stopFilesDragging() {
+  filesDragging = false;
+}
+
+filesTitlebar.addEventListener("pointerup", stopFilesDragging);
+filesTitlebar.addEventListener("pointercancel", stopFilesDragging);
   
 document.getElementById("driveAccountSelect")
   .addEventListener("change", () => {
