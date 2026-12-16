@@ -2487,6 +2487,110 @@ textarea::placeholder {
   border-color: var(--files-accent);
 }
 
+/* RESIZABLE WINDOW EDGES */
+
+.files-resize-handle {
+  position: absolute;
+  z-index: 5;
+  touch-action: none;
+}
+
+.resize-n,
+.resize-s {
+  left: 12px;
+  right: 12px;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.resize-n { top: 0; }
+.resize-s { bottom: 0; }
+
+.resize-e,
+.resize-w {
+  top: 12px;
+  bottom: 12px;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.resize-e { right: 0; }
+.resize-w { left: 0; }
+
+.resize-ne,
+.resize-nw,
+.resize-se,
+.resize-sw {
+  width: 17px;
+  height: 17px;
+}
+
+.resize-ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+.resize-nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.resize-se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+
+.resize-sw {
+  left: 0;
+  bottom: 0;
+  cursor: nesw-resize;
+}
+
+/* MINIMISED WINDOW RESTORE BUTTON */
+
+#filesRestoreButton {
+  position: fixed;
+  z-index: 1100;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 17px;
+  border: 1px solid var(--files-border);
+  border-radius: 13px;
+  background: #17283a;
+  color: #e6eef7;
+  box-shadow: 0 12px 35px rgba(0,0,0,.4);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 1.2px;
+}
+
+#filesRestoreButton[hidden] {
+  display: none !important;
+}
+
+#filesRestoreButton:hover {
+  background: #203950;
+  border-color: var(--files-accent);
+}
+
+.restore-symbol {
+  font-size: 17px;
+  color: var(--files-accent);
+}
+
+@media(max-width: 600px) {
+  #filesRestoreButton {
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
 /* Maximised state */
 
 .files-window.is-maximized {
@@ -2649,6 +2753,16 @@ textarea::placeholder {
       </div>
     </header>
 
+    <!-- RESIZE HANDLES -->
+    <div class="files-resize-handle resize-n" data-resize="n"></div>
+    <div class="files-resize-handle resize-s" data-resize="s"></div>
+    <div class="files-resize-handle resize-e" data-resize="e"></div>
+    <div class="files-resize-handle resize-w" data-resize="w"></div>
+    <div class="files-resize-handle resize-ne" data-resize="ne"></div>
+    <div class="files-resize-handle resize-nw" data-resize="nw"></div>
+    <div class="files-resize-handle resize-se" data-resize="se"></div>
+    <div class="files-resize-handle resize-sw" data-resize="sw"></div>
+
     <div class="files-window-body">
       <div class="files-workspace" id="filesWorkspace" hidden>
 
@@ -2761,6 +2875,14 @@ textarea::placeholder {
     </div>
   </section>
 </div>
+      
+<button type="button" id="filesRestoreButton" hidden
+        aria-label="Restore NEXUS Files">
+  <span class="files-window-indicator"></span>
+  NEXUS FILES
+  <span class="restore-symbol">↗</span>
+</button>
+
     </section>
 
     <footer class="input-area">
@@ -5877,7 +5999,7 @@ function openConversation(id) {
 }
 
 function newConversation() {
-  showChatView();
+if (!filesWindowOverlay.hidden) closeFilesWindow();
   if (busy) return;
 
   currentConversationId = null;
@@ -6666,75 +6788,256 @@ const filesClose = document.getElementById("filesClose");
 const filesMaximize = document.getElementById("filesMaximize");
 const filesMinimize = document.getElementById("filesMinimize");
 const filesTitlebar = document.getElementById("filesWindowTitlebar");
+const filesRestoreButton = document.getElementById("filesRestoreButton");
 
-filesClose.addEventListener("click", showChatView);
-filesMinimize.addEventListener("click", showChatView);
+// Keep the restore launcher outside the clipped application layout.
+document.body.appendChild(filesRestoreButton);
+
+let filesDragging = false;
+let filesResizing = false;
+let filesDragData = null;
+let filesResizeData = null;
+let filesNormalGeometry = null;
+
+function resetFilesWindowGeometry() {
+  filesWindow.style.position = "";
+  filesWindow.style.left = "";
+  filesWindow.style.top = "";
+  filesWindow.style.width = "";
+  filesWindow.style.height = "";
+  filesWindow.classList.remove("is-maximized");
+  filesMaximize.textContent = "□";
+  filesNormalGeometry = null;
+}
+
+function showFilesView() {
+  filesRestoreButton.hidden = true;
+  filesWorkspace.hidden = false;
+  filesWindowOverlay.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function minimiseFilesWindow() {
+  filesWindowOverlay.hidden = true;
+  filesRestoreButton.hidden = false;
+  document.body.style.overflow = "";
+}
+
+function restoreFilesWindow() {
+  filesRestoreButton.hidden = true;
+  filesWindowOverlay.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeFilesWindow() {
+  filesWindowOverlay.hidden = true;
+  filesRestoreButton.hidden = true;
+  filesWorkspace.hidden = true;
+  document.body.style.overflow = "";
+  resetFilesWindowGeometry();
+}
+
+filesClose.addEventListener("click", closeFilesWindow);
+filesMinimize.addEventListener("click", minimiseFilesWindow);
+filesRestoreButton.addEventListener("click", restoreFilesWindow);
 
 filesWindowOverlay.addEventListener("click", event => {
   if (event.target === filesWindowOverlay) {
-    showChatView();
+    closeFilesWindow();
   }
-});
-
-filesMaximize.addEventListener("click", () => {
-  filesWindow.classList.toggle("is-maximized");
-
-  filesMaximize.textContent =
-    filesWindow.classList.contains("is-maximized") ? "❐" : "□";
 });
 
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !filesWindowOverlay.hidden) {
-    showChatView();
+    closeFilesWindow();
   }
 });
 
-/* Window dragging */
+// MAXIMISE / RESTORE
 
-let filesDragging = false;
-let filesDragX = 0;
-let filesDragY = 0;
-let filesStartLeft = 0;
-let filesStartTop = 0;
+filesMaximize.addEventListener("click", () => {
+  const maximized = filesWindow.classList.contains("is-maximized");
+
+  if (!maximized) {
+    const rect = filesWindow.getBoundingClientRect();
+
+    filesNormalGeometry = {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height
+    };
+
+    filesWindow.style.position = "fixed";
+    filesWindow.style.left = "0px";
+    filesWindow.style.top = "0px";
+    filesWindow.style.width = "100vw";
+    filesWindow.style.height = "100dvh";
+
+    filesWindow.classList.add("is-maximized");
+    filesMaximize.textContent = "❐";
+  } else {
+    filesWindow.classList.remove("is-maximized");
+
+    const geometry = filesNormalGeometry;
+
+    if (geometry) {
+      filesWindow.style.position = "fixed";
+      filesWindow.style.left = geometry.left + "px";
+      filesWindow.style.top = geometry.top + "px";
+      filesWindow.style.width = geometry.width + "px";
+      filesWindow.style.height = geometry.height + "px";
+    } else {
+      resetFilesWindowGeometry();
+    }
+
+    filesMaximize.textContent = "□";
+  }
+});
+
+// WINDOW DRAGGING
 
 filesTitlebar.addEventListener("pointerdown", event => {
   if (event.target.closest("button")) return;
   if (filesWindow.classList.contains("is-maximized")) return;
 
-  filesDragging = true;
-
   const rect = filesWindow.getBoundingClientRect();
 
-  filesDragX = event.clientX;
-  filesDragY = event.clientY;
-  filesStartLeft = rect.left;
-  filesStartTop = rect.top;
+  filesDragging = true;
+
+  filesDragData = {
+    pointerX: event.clientX,
+    pointerY: event.clientY,
+    left: rect.left,
+    top: rect.top
+  };
+
+  filesWindow.style.position = "fixed";
+  filesWindow.style.left = rect.left + "px";
+  filesWindow.style.top = rect.top + "px";
 
   filesTitlebar.setPointerCapture(event.pointerId);
 });
 
 filesTitlebar.addEventListener("pointermove", event => {
-  if (!filesDragging) return;
+  if (!filesDragging || !filesDragData) return;
 
-  const nextLeft = filesStartLeft + event.clientX - filesDragX;
-  const nextTop = filesStartTop + event.clientY - filesDragY;
+  const data = filesDragData;
+  const rect = filesWindow.getBoundingClientRect();
 
-  const maxLeft = window.innerWidth - 100;
-  const maxTop = window.innerHeight - 60;
+  const left = data.left + event.clientX - data.pointerX;
+  const top = data.top + event.clientY - data.pointerY;
 
-  filesWindow.style.position = "fixed";
   filesWindow.style.left =
-    Math.max(0, Math.min(nextLeft, maxLeft)) + "px";
+    Math.max(0, Math.min(left, window.innerWidth - rect.width)) + "px";
+
   filesWindow.style.top =
-    Math.max(0, Math.min(nextTop, maxTop)) + "px";
+    Math.max(0, Math.min(top, window.innerHeight - rect.height)) + "px";
 });
 
 function stopFilesDragging() {
   filesDragging = false;
+  filesDragData = null;
 }
 
 filesTitlebar.addEventListener("pointerup", stopFilesDragging);
 filesTitlebar.addEventListener("pointercancel", stopFilesDragging);
+
+// EIGHT-DIRECTION RESIZING
+
+document.querySelectorAll(".files-resize-handle").forEach(handle => {
+  handle.addEventListener("pointerdown", event => {
+    if (filesWindow.classList.contains("is-maximized")) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const rect = filesWindow.getBoundingClientRect();
+
+    filesResizing = true;
+
+    filesResizeData = {
+      direction: handle.dataset.resize,
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height
+    };
+
+    filesWindow.style.position = "fixed";
+    filesWindow.style.left = rect.left + "px";
+    filesWindow.style.top = rect.top + "px";
+    filesWindow.style.width = rect.width + "px";
+    filesWindow.style.height = rect.height + "px";
+
+    handle.setPointerCapture(event.pointerId);
+  });
+
+  handle.addEventListener("pointermove", event => {
+    if (!filesResizing || !filesResizeData) return;
+
+    const d = filesResizeData;
+    const dx = event.clientX - d.pointerX;
+    const dy = event.clientY - d.pointerY;
+
+    const minWidth = 320;
+    const minHeight = 300;
+
+    let left = d.left;
+    let top = d.top;
+    let width = d.width;
+    let height = d.height;
+
+    if (d.direction.includes("e")) {
+      width = Math.min(
+        Math.max(minWidth, d.width + dx),
+        window.innerWidth - d.left
+      );
+    }
+
+    if (d.direction.includes("s")) {
+      height = Math.min(
+        Math.max(minHeight, d.height + dy),
+        window.innerHeight - d.top
+      );
+    }
+
+    if (d.direction.includes("w")) {
+      const nextWidth = Math.max(
+        minWidth,
+        Math.min(d.width - dx, d.left + d.width)
+      );
+
+      left = d.left + d.width - nextWidth;
+      width = nextWidth;
+    }
+
+    if (d.direction.includes("n")) {
+      const nextHeight = Math.max(
+        minHeight,
+        Math.min(d.height - dy, d.top + d.height)
+      );
+
+      top = d.top + d.height - nextHeight;
+      height = nextHeight;
+    }
+
+    filesWindow.style.left = Math.max(0, left) + "px";
+    filesWindow.style.top = Math.max(0, top) + "px";
+    filesWindow.style.width = width + "px";
+    filesWindow.style.height = height + "px";
+  });
+
+  function stopFilesResizing() {
+    filesResizing = false;
+    filesResizeData = null;
+  }
+
+  handle.addEventListener("pointerup", stopFilesResizing);
+  handle.addEventListener("pointercancel", stopFilesResizing);
+});
   
 document.getElementById("driveAccountSelect")
   .addEventListener("change", () => {
