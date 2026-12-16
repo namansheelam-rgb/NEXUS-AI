@@ -497,17 +497,20 @@ grid-template-columns: 88px minmax(0, 1fr) 285px;
 }
 
 .ai-avatar {
-  background:#02070c;
-  border:1px solid rgba(88,229,255,.38);
-  box-shadow:0 0 16px #168bce26;
-}
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}}
 
-.ai-avatar canvas {
+.ai-avatar img {
   width:100%;
   height:100%;
   display:block;
+  object-fit:cover;
+  border-radius:50%;
+  background:transparent;
 }
-
+  
 .user-avatar {
   background:#12334a;
   border:1px solid var(--cyan);
@@ -6229,17 +6232,17 @@ function addMessage(text, type, save = true, attachments = []) {
     (type === "user" ? "user-row" : "assistant-row");
 
   if (type === "assistant") {
-    const avatar = document.createElement("div");
-    avatar.className = "message-avatar ai-avatar";
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar ai-avatar";
 
-    const canvas = document.createElement("canvas");
-    canvas.className = "nexus-core-canvas";
-    canvas.setAttribute("aria-label", "Animated NEXUS avatar");
+  const img = document.createElement("img");
+  img.src = "nexus-avatar.gif";
+  img.alt = "NEXUS animated avatar";
 
-    avatar.appendChild(canvas);
-    row.appendChild(avatar);
-  }
-
+  avatar.appendChild(img);
+  row.appendChild(avatar);
+}
+  
   const bubble = document.createElement("div");
   bubble.className = "message " +
     (type === "user" ? "user" : "assistant");
