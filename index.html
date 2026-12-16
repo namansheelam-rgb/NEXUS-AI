@@ -500,15 +500,17 @@ grid-template-columns: 88px minmax(0, 1fr) 285px;
   background: transparent;
   border: none;
   box-shadow: none;
-}}
+}
 
 .ai-avatar img {
-  width:100%;
-  height:100%;
-  display:block;
-  object-fit:contain;
-  border-radius:50%;
-  background:transparent;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  border-radius: 50%;
+  background: transparent;
+  opacity: 1;
+  visibility: visible;
 }
   
 .user-avatar {
@@ -6236,7 +6238,7 @@ function addMessage(text, type, save = true, attachments = []) {
   avatar.className = "message-avatar ai-avatar";
 
   const img = document.createElement("img");
-  img.src = "nexus-avatar.gif";
+  img.src = "https://raw.githubusercontent.com/namansheelam-rgb/NEXUS-AI/main/nexus-avatar.gif";
   img.alt = "NEXUS animated avatar";
 
   avatar.appendChild(img);
