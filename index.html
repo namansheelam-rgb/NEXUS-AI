@@ -2700,6 +2700,69 @@ textarea::placeholder {
 .settings-header {
   border-color: rgba(255,255,255,.08);
 }
+
+
+/* ==========================================
+   NEXUS — HISTORY & SETTINGS FINAL OVERRIDES
+========================================== */
+
+/* PINNED / RECENT SPACE ALLOCATION */
+
+#pinnedHistoryList {
+  flex: 1 1 0 !important;
+  max-height: none !important;
+  min-height: 0;
+  margin-bottom: 0 !important;
+  overflow-y: auto;
+}
+
+#historyList {
+  flex: 1 1 0 !important;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* SETTINGS — COMPLETE GRAPHITE BACKGROUND */
+
+.profile-modal-backdrop {
+  background: #111214 !important;
+}
+
+.profile-modal {
+  background: #191b1f !important;
+  color: #edf0f3 !important;
+  border-color: rgba(255,255,255,.08) !important;
+}
+
+.settings-header {
+  background: #191b1f !important;
+  border-color: rgba(255,255,255,.08) !important;
+}
+
+.settings-page {
+  color: #edf0f3;
+}
+
+.settings-page-heading h3 {
+  color: #edf0f3 !important;
+}
+
+.settings-nav-item {
+  background: #202328 !important;
+  color: #edf0f3 !important;
+  border-color: rgba(255,255,255,.08) !important;
+}
+
+.settings-nav-item:hover,
+.settings-nav-item:focus-visible {
+  background: #292d33 !important;
+  border-color: rgba(193,202,211,.28) !important;
+}
+
+.settings-nav-icon {
+  background: #292d33 !important;
+  color: #c1cad3 !important;
+}
   
 </style>
 </head>
