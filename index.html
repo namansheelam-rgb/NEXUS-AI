@@ -54,7 +54,7 @@ button { cursor:pointer; }
 .app {
   display: grid;
 grid-template-columns: 88px minmax(0, 1fr) 285px;
-  gap: 0;
+  gap: 10px;
   height: 100dvh;
   overflow: hidden;
   padding: 12px;
@@ -2220,7 +2220,6 @@ textarea::placeholder {
   flex-direction: column;
   gap: 18px;
   padding: 22px 16px;
-  margin-left: 10px;
   overflow: hidden;
   background: #1a1c20;
   border: 1px solid rgba(255,255,255,.08);
@@ -2310,12 +2309,20 @@ textarea::placeholder {
   padding: 9px 5px;
 }
 
-.recent-section {
-  flex: 1;
+/* PINNED : RECENT = 1 : 2 */
+
+.history-panel > .history-section {
+  flex: 1 1 0;
+  min-height: 0;
 }
 
-.recent-section .history-list {
+.history-panel > .recent-section {
+  flex: 2 1 0;
+}
+
+.history-section .history-list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 
@@ -2637,6 +2644,61 @@ textarea::placeholder {
   .files-window-body .files-workspace {
     padding: 13px;
   }
+}
+
+/* ==========================================
+   NEXUS SETTINGS — GRAPHITE THEME
+========================================== */
+
+.profile-modal {
+  background: #191b1f !important;
+  border-color: rgba(255,255,255,.09) !important;
+  color: #edf0f3;
+}
+
+.settings-section,
+.settings-nav-item {
+  background: #202328 !important;
+  border-color: rgba(255,255,255,.08) !important;
+  color: #edf0f3;
+}
+
+.settings-nav-item:hover,
+.settings-nav-item:focus-visible {
+  background: #292d33 !important;
+  border-color: rgba(193,202,211,.28) !important;
+}
+
+.settings-nav-icon {
+  background: #292d33 !important;
+  color: #c1cad3 !important;
+}
+
+.settings-chevron {
+  color: #aeb6c0 !important;
+}
+
+.settings-section input,
+.settings-section select,
+.settings-section textarea {
+  background: #191b1f;
+  border-color: rgba(255,255,255,.12);
+  color: #edf0f3;
+}
+
+.settings-section button,
+.settings-page .modal-actions button {
+  border-color: rgba(255,255,255,.12);
+}
+
+.settings-header,
+.settings-page-heading h3 {
+  color: #edf0f3;
+}
+
+.settings-section,
+.settings-header {
+  border-color: rgba(255,255,255,.08);
 }
   
 </style>
