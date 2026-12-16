@@ -5968,7 +5968,7 @@ document.getElementById("historySearchInput")
   });
   
 function openConversation(id) {
-  showChatView();
+closeFilesWindow();
   const conversation = conversations.find(c => c.id === id);
   if (!conversation) return;
 
@@ -5999,7 +5999,9 @@ function openConversation(id) {
 }
 
 function newConversation() {
-if (!filesWindowOverlay.hidden) closeFilesWindow();
+if (!filesWindowOverlay.hidden || !filesRestoreButton.hidden) {
+  closeFilesWindow();
+}
   if (busy) return;
 
   currentConversationId = null;
@@ -6013,18 +6015,6 @@ if (!filesWindowOverlay.hidden) closeFilesWindow();
 
   coreStimulus(.3);
   messageInput.focus();
-}
-
-function showFilesView() {
-  filesWorkspace.hidden = false;
-  filesWindowOverlay.hidden = false;
-  document.body.style.overflow = "hidden";
-}
-
-function showChatView() {
-  filesWindowOverlay.hidden = true;
-  filesWorkspace.hidden = true;
-  document.body.style.overflow = "";
 }
   
 /* ==========================================
