@@ -513,16 +513,21 @@ grid-template-columns: 88px minmax(0, 1fr) 285px;
   visibility: visible;
 }
 
-/* Remove circular avatar mask from NEXUS */
+/* Restore circular NEXUS avatar */
 .message-avatar.ai-avatar {
-  border-radius: 0;
-  overflow: visible;
-  background: transparent;
+    border-radius: 50%;
+    overflow: hidden;
+    background: transparent;
 }
 
 .ai-avatar img {
-  border-radius: 0;
-  object-fit: contain;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    border-radius: 50%;
+    background: transparent;
+    mix-blend-mode: normal;
 }
   
 .user-avatar {
