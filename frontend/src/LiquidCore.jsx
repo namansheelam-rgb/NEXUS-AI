@@ -30,7 +30,7 @@ export default function LiquidCore() {
     // Metallic lighting.
     scene.add(new THREE.AmbientLight(0xffffff, 1.1));
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 3.5);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 4);
     keyLight.position.set(-3, 4, 5);
     scene.add(keyLight);
 
@@ -44,11 +44,11 @@ export default function LiquidCore() {
 
     // One continuous metaball surface.
     const material = new THREE.MeshPhysicalMaterial({
-      color: 0xc4ccd6,
-      metalness: 0.88,
-      roughness: 0.16,
+      color: 0xe0e5ec,
+      metalness: 0.92,
+      roughness: 0.13,
       clearcoat: 1,
-      clearcoatRoughness: 0.08
+      clearcoatRoughness: 0.06
     });
 
     const liquid = new MarchingCubes(
