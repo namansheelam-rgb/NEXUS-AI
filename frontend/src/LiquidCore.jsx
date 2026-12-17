@@ -46,7 +46,7 @@ export default function LiquidCore() {
     const material = new THREE.MeshPhysicalMaterial({
       color: 0xe0e5ec,
       metalness: 0.92,
-      roughness: 0.13,
+      roughness: 0.14,
       clearcoat: 1,
       clearcoatRoughness: 0.06
     });
