@@ -1,6 +1,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 
 export default function LiquidCore() {
   const mountRef = useRef(null);
@@ -11,127 +12,212 @@ export default function LiquidCore() {
 
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(
-      40,
-      1,
-      0.1,
-      100
-    );
-    camera.position.z = 3.4;
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.z = 3.3;
 
     const renderer = new THREE.WebGLRenderer({
       alpha: true,
       antialias: true,
-      powerPreference: 'low-power'
+      powerPreference: 'high-performance'
     });
 
-    renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, 1.5)
-    );
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
-    const uniforms = {
-      uTime: { value: 0 }
-    };
+    // Metallic lighting.
+    scene.add(new THREE.AmbientLight(0xffffff, 1.1));
 
-    const geometry = new THREE.SphereGeometry(1, 96, 96);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.5);
+    keyLight.position.set(-3, 4, 5);
+    scene.add(keyLight);
 
-    const material = new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: `
-        uniform float uTime;
-        varying vec3 vNormal;
-        varying vec3 vPosition;
+    const fillLight = new THREE.PointLight(0xb9c9df, 25, 8);
+    fillLight.position.set(3, 1, 2);
+    scene.add(fillLight);
 
-        void main() {
-          vec3 p = position;
+    const rimLight = new THREE.PointLight(0xffffff, 20, 8);
+    rimLight.position.set(-2, -3, -2);
+    scene.add(rimLight);
 
-          float wave1 = sin(p.x * 5.0 + uTime * 0.65)
-                      * sin(p.y * 4.0 - uTime * 0.45);
-
-          float wave2 = sin(p.z * 7.0 + uTime * 0.35)
-                      * cos(p.x * 4.0 + uTime * 0.3);
-
-          float wave3 = sin((p.x + p.y + p.z) * 6.0
-                      - uTime * 0.5);
-
-          float displacement =
-            (wave1 * 0.035 + wave2 * 0.025 + wave3 * 0.018);
-
-          p += normal * displacement;
-
-          vNormal = normalize(normalMatrix * normal);
-          vPosition = p;
-
-          gl_Position = projectionMatrix *
-                        modelViewMatrix *
-                        vec4(p, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        varying vec3 vNormal;
-        varying vec3 vPosition;
-
-        void main() {
-          vec3 n = normalize(vNormal);
-          vec3 viewDir = normalize(-vPosition);
-
-          float fresnel = pow(
-            1.0 - max(dot(n, viewDir), 0.0),
-            2.2
-          );
-
-          float bands = sin(
-            n.x * 8.0 + n.y * 5.0 +
-            n.z * 7.0 + uTime * 0.45
-          );
-
-          float highlight = pow(
-            max(dot(n, normalize(vec3(-0.5, 0.8, 1.0))), 0.0),
-            7.0
-          );
-
-          float reflection = smoothstep(-0.5, 0.9, bands);
-
-          vec3 darkMetal = vec3(0.12, 0.14, 0.17);
-          vec3 silver = vec3(0.72, 0.77, 0.83);
-          vec3 brightMetal = vec3(0.96, 0.98, 1.0);
-
-          vec3 color = mix(darkMetal, silver, reflection * 0.85);
-          color = mix(color, brightMetal, highlight * 0.8);
-          color += vec3(0.35, 0.42, 0.52) * fresnel * 0.55;
-
-          float alpha = 0.72 + fresnel * 0.25;
-
-          gl_FragColor = vec4(color, alpha);
-        }
-      `,
-      transparent: true,
-      depthWrite: false
+    // One continuous metaball surface.
+    const material = new THREE.MeshPhysicalMaterial({
+      color: 0xc4ccd6,
+      metalness: 0.88,
+      roughness: 0.16,
+      clearcoat: 1,
+      clearcoatRoughness: 0.08
     });
 
-    const sphere = new THREE.Mesh(geometry, material);
-sphere.scale.setScalar(0.62);
-scene.add(sphere);
+    const liquid = new MarchingCubes(
+      32,
+      material,
+      false,
+      false,
+      12000
+    );
 
-// Satellite blobs
-const satellites = [
-  { radius: 1.02, size: 0.15, speed: 0.42, phase: 0.4, tilt: 0.5 },
-  { radius: 1.18, size: 0.105, speed: -0.31, phase: 2.5, tilt: 1.1 },
-  { radius: 0.92, size: 0.12, speed: 0.25, phase: 4.4, tilt: 1.8 }
-].map((config) => {
-  const blob = new THREE.Mesh(geometry, material);
-  blob.scale.setScalar(config.size);
-  scene.add(blob);
+    liquid.isolation = 80;
+    liquid.scale.setScalar(1.35);
+    scene.add(liquid);
 
-  return { ...config, blob };
-});
+    const COUNT = 24;
+
+    // Fibonacci distribution creates a rounded starting mass.
+    function spherePattern() {
+      const points = [];
+
+      for (let i = 0; i < COUNT; i++) {
+        const y = 1 - (i / (COUNT - 1)) * 2;
+        const radius = Math.sqrt(1 - y * y);
+        const angle = i * Math.PI * (3 - Math.sqrt(5));
+
+        points.push([
+          0.5 + Math.cos(angle) * radius * 0.23,
+          0.5 + y * 0.23,
+          0.5 + Math.sin(angle) * radius * 0.23
+        ]);
+      }
+
+      return points;
+    }
+
+    function torusPattern() {
+      return Array.from({ length: COUNT }, (_, i) => {
+        const angle = (i / COUNT) * Math.PI * 2;
+        const minor = (i % 4) * 0.035;
+
+        return [
+          0.5 + Math.cos(angle) * (0.22 + minor),
+          0.5 + Math.sin(angle) * (0.22 + minor),
+          0.5 + Math.sin(angle * 3) * 0.07
+        ];
+      });
+    }
+
+    function cubePattern() {
+      return Array.from({ length: COUNT }, (_, i) => {
+        const x = ((i * 7) % 3) - 1;
+        const y = ((i * 5) % 3) - 1;
+        const z = ((i * 11) % 3) - 1;
+
+        return [
+          0.5 + x * 0.2,
+          0.5 + y * 0.2,
+          0.5 + z * 0.2
+        ];
+      });
+    }
+
+    function helixPattern() {
+      return Array.from({ length: COUNT }, (_, i) => {
+        const t = i / (COUNT - 1);
+        const angle = t * Math.PI * 4;
+
+        return [
+          0.5 + Math.cos(angle) * 0.2,
+          0.5 + (t - 0.5) * 0.48,
+          0.5 + Math.sin(angle) * 0.2
+        ];
+      });
+    }
+
+    function flowerPattern() {
+      return Array.from({ length: COUNT }, (_, i) => {
+        const angle = (i / COUNT) * Math.PI * 2;
+        const radius = 0.16 + 0.09 * Math.cos(angle * 5);
+
+        return [
+          0.5 + Math.cos(angle) * radius,
+          0.5 + Math.sin(angle) * radius,
+          0.5 + Math.sin(angle * 5) * 0.09
+        ];
+      });
+    }
+
+    function wavePattern() {
+      return Array.from({ length: COUNT }, (_, i) => {
+        const t = i / (COUNT - 1);
+
+        return [
+          0.5 + (t - 0.5) * 0.48,
+          0.5 + Math.sin(t * Math.PI * 3) * 0.18,
+          0.5 + Math.cos(t * Math.PI * 2) * 0.12
+        ];
+      });
+    }
+
+    const patterns = [
+      spherePattern(),
+      torusPattern(),
+      cubePattern(),
+      helixPattern(),
+      flowerPattern(),
+      wavePattern()
+    ];
+
+    const clock = new THREE.Clock();
 
     let animationFrame;
-    let running = true;
+    let lastUpdate = 0;
+
+    function smoothStep(t) {
+      return t * t * (3 - 2 * t);
+    }
+
+    function animate() {
+      animationFrame = requestAnimationFrame(animate);
+
+      const time = clock.getElapsedTime();
+
+      // Slowly rotate the entire liquid object.
+      liquid.rotation.y = time * 0.13;
+      liquid.rotation.x = Math.sin(time * 0.18) * 0.16;
+      liquid.rotation.z = Math.cos(time * 0.14) * 0.1;
+
+      // Update the expensive metaball surface at about 30 FPS.
+      if (time - lastUpdate > 1 / 30) {
+        lastUpdate = time;
+
+        const cycleLength = 7;
+        const phase = time / cycleLength;
+        const current = Math.floor(phase) % patterns.length;
+        const next = (current + 1) % patterns.length;
+
+        const blend = smoothStep(phase - Math.floor(phase));
+
+        const from = patterns[current];
+        const to = patterns[next];
+
+        liquid.reset();
+
+        for (let i = 0; i < COUNT; i++) {
+          const a = from[i];
+          const b = to[i];
+
+          const x = THREE.MathUtils.lerp(a[0], b[0], blend);
+          const y = THREE.MathUtils.lerp(a[1], b[1], blend);
+          const z = THREE.MathUtils.lerp(a[2], b[2], blend);
+
+          // Gentle continuous motion prevents rigid transitions.
+          const movement = Math.sin(time * 0.7 + i * 1.8) * 0.012;
+
+          liquid.addBall(
+            x + movement,
+            y + movement * 0.6,
+            z - movement,
+            0.75,
+            12
+          );
+        }
+
+        liquid.update();
+      }
+
+      renderer.render(scene, camera);
+    }
 
     function resize() {
       const width = container.clientWidth;
@@ -148,50 +234,14 @@ const satellites = [
     observer.observe(container);
     resize();
 
-    const clock = new THREE.Clock();
-
-    function animate() {
-      if (!running) return;
-
-      animationFrame = requestAnimationFrame(animate);
-
-      uniforms.uTime.value = clock.getElapsedTime();
-
-      
-sphere.rotation.y += 0.0018;
-sphere.rotation.x += 0.0007;
-
-// Organic satellite movement
-const time = clock.getElapsedTime();
-
-satellites.forEach((satellite, index) => {
-  const angle = time * satellite.speed + satellite.phase;
-
-  const drift = Math.sin(time * 0.7 + index * 2.1) * 0.12;
-  const radius = satellite.radius + drift;
-
-  satellite.blob.position.set(
-    Math.cos(angle) * radius,
-    Math.sin(angle * 0.83 + satellite.tilt) * radius * 0.55,
-    Math.sin(angle + satellite.tilt) * radius * 0.65
-  );
-
-  satellite.blob.rotation.x += 0.008;
-  satellite.blob.rotation.y += 0.012;
-});
-
-renderer.render(scene, camera);
-
-    }
-
     animate();
 
     return () => {
-      running = false;
       cancelAnimationFrame(animationFrame);
       observer.disconnect();
 
-      geometry.dispose();
+      scene.remove(liquid);
+      liquid.geometry.dispose();
       material.dispose();
       renderer.dispose();
 
