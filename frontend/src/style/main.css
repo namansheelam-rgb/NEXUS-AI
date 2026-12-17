@@ -1,0 +1,39 @@
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #111214;
+  color: #edf0f3;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.nexus-app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #111214;
+  color: #edf0f3;
+}
+
+.nexus-app h1 {
+  font-size: 32px;
+  letter-spacing: 5px;
+  font-weight: 600;
+}
+
+.nexus-app p {
+  color: #929aa4;
+  font-size: 14px;
+}
