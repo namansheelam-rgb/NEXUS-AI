@@ -1,4 +1,4 @@
-
+import nyanCat from './Assets/nyan-cat.gif';
 import React, { useState } from 'react';
 import LiquidCore from './LiquidCore.jsx';
 
@@ -254,10 +254,15 @@ function App() {
           </form>
 
           <div className="composer-footnote">
-            NEXUS can make mistakes. Verify important information.
+            <span>Trust me, I'm an engineer.</span>
+            <img
+              src={nyanCat}
+              alt="Nyan Cat"
+              className="nyan-cat"
+            />
           </div>
-        </div>
-      </section>
+          </div>
+        </section>
 
       {/* RIGHT CONTEXT PANEL */}
       {panelsOpen && (

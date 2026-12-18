@@ -29,13 +29,15 @@ html,
 body,
 #root {
   width: 100%;
+  height: 100%;
   min-width: 320px;
-  min-height: 100%;
+  min-height: 0;
   margin: 0;
 }
 
 body {
-  min-height: 100vh;
+  min-height: 0;
+  overflow: hidden;
   background: var(--background);
 }
 
@@ -58,7 +60,8 @@ button {
   grid-template-columns: 245px minmax(0, 1fr) 260px;
   width: 100%;
   height: 100vh;
-  min-height: 600px;
+  height: 100dvh;
+  min-height: 0;
   overflow: hidden;
   background:
     radial-gradient(
@@ -539,10 +542,21 @@ button {
 }
 
 .composer-footnote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   margin-top: 9px;
-  color: #555d67;
-  font-size: 9px;
+  color: #737b86;
+  font-size: 10px;
   text-align: center;
+}
+
+.nyan-cat {
+  width: 48px;
+  height: auto;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
 
 /* =====================================================
