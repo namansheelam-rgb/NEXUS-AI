@@ -2,6 +2,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export default function LiquidCore() {
   const mountRef = useRef(null);
@@ -26,6 +27,16 @@ export default function LiquidCore() {
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
+
+    // Procedural studio environment for realistic metallic reflections.
+   const pmremGenerator = new THREE.PMREMGenerator(renderer);
+   const roomEnvironment = new RoomEnvironment();
+   const environmentTarget = pmremGenerator.fromScene(roomEnvironment, 0.04);
+
+   scene.environment = environmentTarget.texture;
+
+   roomEnvironment.dispose();
+   pmremGenerator.dispose();
 
     // Metallic lighting.
     scene.add(new THREE.AmbientLight(0xffffff, 1.1));
@@ -241,6 +252,8 @@ export default function LiquidCore() {
       observer.disconnect();
 
       scene.remove(liquid);
+      scene.environment = null;
+      environmentTarget.dispose();
       liquid.geometry.dispose();
       material.dispose();
       renderer.dispose();

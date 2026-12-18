@@ -54,7 +54,7 @@ function App() {
   }
 
   return (
-    <main className="nexus-shell">
+    <main className={`nexus-shell ${rightOpen ? '' : 'context-closed'}`}>
       <aside className="left-panel">
         <div className="brand-row">
           <div className="brand-mark">N</div>

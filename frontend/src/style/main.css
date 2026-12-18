@@ -46,6 +46,10 @@ button { color: inherit; }
     var(--background);
 }
 
+.nexus-shell.context-closed {
+  grid-template-columns: 245px minmax(0, 1fr);
+}
+
 /* LEFT NAVIGATION */
 
 .left-panel {
@@ -658,36 +662,85 @@ button { color: inherit; }
   letter-spacing: 0;
 }
 
+
 /* RESPONSIVE LAYOUT */
 
 @media (max-width: 1000px) {
-  .nexus-shell {
-    grid-template-columns: 220px minmax(0,1fr);
+  .nexus-shell,
+  .nexus-shell.context-closed {
+    grid-template-columns: 220px minmax(0, 1fr);
   }
-  .right-panel { display: none; }
+
+  .right-panel {
+    display: none;
+  }
 }
 
 @media (max-width: 650px) {
-  .nexus-shell {
+  .nexus-shell,
+  .nexus-shell.context-closed {
     grid-template-columns: 1fr;
     min-height: 500px;
   }
-  .left-panel { display: none; }
-  .topbar { padding: 0 15px; }
-  .connection-indicator { display: none; }
-  .welcome { padding: 20px 17px; }
-  .orb-wrap { width: 105px; height: 105px; margin-bottom: 17px; }
-  .orb { width: 67px; height: 67px; }
-  .suggestion-grid { grid-template-columns: 1fr; margin-top: 25px; }
-  .suggestion-card { min-height: 65px; }
-  .composer-area { padding: 10px 12px 14px; }
+
+  .left-panel {
+    display: none;
+  }
+
+  .topbar {
+    padding: 0 15px;
+  }
+
+  .connection-indicator {
+    display: none;
+  }
+
+  .welcome {
+    padding: 20px 17px;
+  }
+
+  .orb-wrap {
+    width: 105px;
+    height: 105px;
+    margin-bottom: 17px;
+  }
+
+  .orb {
+    width: 67px;
+    height: 67px;
+  }
+
+  .suggestion-grid {
+    grid-template-columns: 1fr;
+    margin-top: 25px;
+  }
+
+  .suggestion-card {
+    min-height: 65px;
+  }
+
+  .composer-area {
+    padding: 10px 12px 14px;
+  }
 }
 
 @media (min-width: 651px) and (max-height: 650px) {
-  .orb-wrap { width: 90px; height: 90px; margin-bottom: 12px; }
-  .orb { width: 60px; height: 60px; }
-  .suggestion-grid { margin-top: 20px; }
+  .orb-wrap {
+    width: 90px;
+    height: 90px;
+    margin-bottom: 12px;
+  }
+
+  .orb {
+    width: 60px;
+    height: 60px;
+  }
+
+  .suggestion-grid {
+    margin-top: 20px;
+  }
 }
+
 /* PERSISTENT LIQUID METAL BACKGROUND */
 
 .chat-scroll {
