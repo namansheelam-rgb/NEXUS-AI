@@ -771,3 +771,244 @@ button { color: inherit; }
 .welcome {
   background: transparent;
 }
+
+/* WELCOME SCREEN REFINEMENT */
+
+.welcome h1 {
+  margin: 18px 0 10px;
+  font-size: clamp(32px, 4.2vw, 44px);
+  letter-spacing: -1.8px;
+}
+
+.welcome > p {
+  color: #a0a7b1;
+  font-size: 14px;
+  letter-spacing: 0.1px;
+}
+
+.suggestion-grid {
+  gap: 12px;
+  margin-top: 46px;
+}
+
+.suggestion-card {
+  min-height: 96px;
+  padding: 17px;
+  gap: 10px;
+  border-color: rgba(255,255,255,.09);
+  border-radius: 12px;
+  background: rgba(23,25,29,.88);
+  transition: background .2s, border-color .2s, transform .2s;
+}
+
+.suggestion-card:hover {
+  background: rgba(34,37,43,.96);
+  border-color: rgba(174,185,200,.3);
+  transform: translateY(-3px);
+}
+
+.suggestion-card strong {
+  font-size: 12px;
+  letter-spacing: .1px;
+}
+
+.suggestion-card span {
+  color: #929aa5;
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+/* NEXUS — UNIFIED PANEL CONTROL */
+
+.nexus-shell.panels-collapsed {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+.panels-collapsed .left-panel {
+  padding: 16px 8px;
+}
+
+.panels-collapsed .brand-row {
+  flex-direction: column;
+  height: auto;
+  gap: 14px;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.panels-collapsed .brand-name,
+.panels-collapsed .new-chat,
+.panels-collapsed .nav-group,
+.panels-collapsed .conversation-list,
+.panels-collapsed .profile-area {
+  display: none;
+}
+
+.panels-collapsed .brand-mark {
+  flex: 0 0 auto;
+}
+
+.panel-toggle {
+  flex: 0 0 auto;
+}
+
+.connection-indicator {
+  position: absolute;
+  top: 21px;
+  left: 24px;
+  z-index: 5;
+}
+
+.welcome h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 500;
+  letter-spacing: -1.5px;
+}
+
+@media (max-width: 1000px) {
+  .nexus-shell.panels-collapsed {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .nexus-shell.panels-collapsed {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .panels-collapsed .left-panel {
+    padding: 12px 5px;
+  }
+
+  .connection-indicator {
+    left: 16px;
+    top: 15px;
+  }
+}
+
+/* WELCOME POSITION */
+.welcome {
+  transform: translateY(150px);
+}
+
+/* COLLAPSED SIDEBAR — KEEP NAVIGATION ACCESSIBLE */
+
+.panels-collapsed .new-chat,
+.panels-collapsed .nav-group,
+.panels-collapsed .conversation-list,
+.panels-collapsed .profile-area {
+  display: flex;
+}
+
+.panels-collapsed .left-panel {
+  align-items: center;
+  padding: 14px 7px;
+}
+
+.panels-collapsed .brand-row {
+  align-items: center;
+  width: 100%;
+}
+
+.panels-collapsed .brand-name {
+  display: none;
+}
+
+.panels-collapsed .new-chat {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  margin: 22px 0 18px;
+  padding: 0;
+}
+
+.panels-collapsed .new-chat span,
+.panels-collapsed .section-label,
+.panels-collapsed .nav-item span,
+.panels-collapsed .list-heading > span,
+.panels-collapsed .profile-copy {
+  display: none;
+}
+
+.panels-collapsed .nav-group {
+  flex-direction: column;
+  width: 100%;
+  gap: 5px;
+  margin-bottom: 15px;
+}
+
+.panels-collapsed .nav-item {
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  margin: 0 auto;
+}
+
+.panels-collapsed .conversation-list {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  overflow-y: auto;
+}
+
+.panels-collapsed .list-heading {
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  margin: 8px 0;
+}
+
+.panels-collapsed .conversation-item {
+  justify-content: center;
+  width: 42px;
+  min-height: 36px;
+  padding: 0;
+  margin: 2px auto;
+  font-size: 0;
+}
+
+.panels-collapsed .status-dot {
+  width: 7px;
+  height: 7px;
+}
+
+.panels-collapsed .profile-area {
+  flex-direction: column;
+  width: 100%;
+  gap: 9px;
+  padding: 12px 0 3px;
+}
+
+.panels-collapsed .profile-area .icon-button {
+  margin: 0 auto;
+}
+
+
+/* COLLAPSED SIDEBAR — SETTINGS ABOVE PROFILE */
+
+.panels-collapsed .conversation-list {
+  display: none;
+}
+
+.panels-collapsed .profile-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+  padding: 12px 0 3px;
+}
+
+.panels-collapsed .profile-area .icon-button {
+  order: 1;
+  margin: 0 auto;
+}
+
+.panels-collapsed .profile-avatar {
+  order: 2;
+  margin: 0 auto;
+}

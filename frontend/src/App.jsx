@@ -42,7 +42,7 @@ function App() {
   const [activeChat, setActiveChat] = useState('Hello NEXUS');
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([]);
-  const [rightOpen, setRightOpen] = useState(true);
+  const [panelsOpen, setPanelsOpen] = useState(true);
   const [activeSection, setActiveSection] = useState('Conversations');
 
   function sendMessage(event) {
@@ -54,13 +54,19 @@ function App() {
   }
 
   return (
-    <main className={`nexus-shell ${rightOpen ? '' : 'context-closed'}`}>
+    <main className={`nexus-shell ${panelsOpen ? '' : 'panels-collapsed'}`}>
       <aside className="left-panel">
         <div className="brand-row">
-          <div className="brand-mark">N</div>
-          <div className="brand-name">NEXUS<span> AI</span></div>
-          <button className="icon-button" aria-label="Menu"><Icon name="menu" /></button>
-        </div>
+  <div className="brand-mark">N</div>
+  <div className="brand-name">NEXUS<span> AI</span></div>
+  <button
+    className="icon-button panel-toggle"
+    onClick={() => setPanelsOpen(!panelsOpen)}
+    aria-label={panelsOpen ? "Minimize panels" : "Expand panels"}
+  >
+    <Icon name="panel" />
+  </button>
+</div>
 
         <button className="new-chat" onClick={() => {
           setActiveChat('New conversation');
@@ -115,43 +121,17 @@ function App() {
       </aside>
 
       <section className="main-panel">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <span className="breadcrumb-muted">Workspace</span>
-            <span className="breadcrumb-divider">/</span>
-            <strong>{activeChat}</strong>
-          </div>
-          <div className="topbar-actions">
-            <span className="connection-indicator"><i /> SYSTEM ONLINE</span>
-            <button className="icon-button" onClick={() => setRightOpen(!rightOpen)}
-              aria-label="Toggle context panel"><Icon name="panel" /></button>
-          </div>
-        </header>
-
+        <div className="connection-indicator">
+  <i /> SYSTEM ONLINE
+</div>
         <div className="chat-scroll">
           <LiquidCore />
 
           {messages.length === 0 ? (
-            <div className="welcome">
-              
-              <div className="eyebrow"><Icon name="sparkle" size={14} /> PERSONAL INTELLIGENCE</div>
-              <h1>At your service.</h1>
-              <p>Where shall we begin?</p>
-              <div className="suggestion-grid">
-                {[
-                  ['Research', 'Explore a topic or investigate an idea'],
-                  ['Workspace', 'Find files and continue your work'],
-                  ['Planning', 'Organise tasks and upcoming priorities'],
-                ].map(([title, description]) => (
-                  <button className="suggestion-card" key={title}
-                    onClick={() => setMessage(`Help me with ${title.toLowerCase()}.`)}>
-                    <strong>{title}</strong>
-                    <span>{description}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
+  <div className="welcome">
+    <h3>Welcome back, Sir</h3>
+  </div>
+) : (
             <div className="message-list">
               {messages.map((text, index) => (
                 <div className="user-message" key={index}>
@@ -181,7 +161,7 @@ function App() {
         </div>
       </section>
 
-      {rightOpen && (
+      {panelsOpen && (
         <aside className="right-panel">
           <div className="right-heading">
             <span>CONTEXT</span>
