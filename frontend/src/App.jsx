@@ -196,7 +196,7 @@ function App() {
 
           {messages.length === 0 ? (
             <div className="welcome">
-              <h1>Welcome back, Sir</h1>
+              <h1>Welcome to NEXUS</h1>
             </div>
           ) : (
             <div className="message-list">
@@ -254,7 +254,7 @@ function App() {
           </form>
 
           <div className="composer-footnote">
-            <span>Trust me, I'm an engineer.</span>
+            <span>Trust me Bro.</span>
             <img
               src={nyanCat}
               alt="Nyan Cat"
