@@ -271,19 +271,6 @@ function App() {
           <div className="right-heading">
             <span>CONTEXT</span>
           </div>
-
-          <div className="context-card">
-            <div className="context-icon">
-              <Icon name="folder" size={19} />
-            </div>
-
-            <strong>Workspace</strong>
-
-            <p>
-              Your files and connected resources will appear here.
-            </p>
-          </div>
-
           <div className="context-section">
             <div className="section-label">QUICK ACCESS</div>
 

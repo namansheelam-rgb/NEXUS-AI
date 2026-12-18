@@ -442,7 +442,7 @@ button {
 
 .welcome h1 {
   margin: 0;
-  color: #a13d9a;
+  color: #e5cfe4;
   font-family: 'Sora', sans-serif;
   font-size: clamp(30px, 4vw, 42px);
   font-weight: 500;
@@ -601,18 +601,29 @@ button {
 }
 
 .composer input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
   flex: 1;
   width: 0;
   min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
+  height: 40px;
+  padding: 0 12px;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  background: transparent !important;
   color: #e9edf2;
-  font-size: 13px;
+  font-family: inherit;
+  font-size: 14px;
+  box-shadow: none;
+  caret-color: #d5dce5;
 }
 
 .composer input::placeholder {
-  color: #737b86;
+  color: #858e9a;
+  opacity: 1;
 }
 
 .send-button {
