@@ -49,6 +49,7 @@ function App() {
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([]);
   const [panelsOpen, setPanelsOpen] = useState(true);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('Conversations');
 
   function sendMessage(event) {
@@ -62,16 +63,23 @@ function App() {
   }
 
   function startNewConversation() {
-    setActiveChat('New conversation');
-    setMessages([]);
-  }
+  setActiveChat('New conversation');
+  setMessages([]);
+  setMobileNavOpen(false);
+}
 
   return (
     <main className={`nexus-shell ${panelsOpen ? '' : 'panels-collapsed'}`}>
 
       {/* LEFT SIDEBAR */}
-      <aside className="left-panel">
-
+      <aside className={`left-panel ${mobileNavOpen ? 'mobile-open' : ''}`}>
+<button
+  className="mobile-close-button"
+  onClick={() => setMobileNavOpen(false)}
+  aria-label="Close navigation"
+>
+  ×
+</button>
         <div className="brand-row">
           <div className="brand-mark">N</div>
 
@@ -111,7 +119,10 @@ function App() {
               className={`nav-item ${activeSection === label ? 'selected' : ''}`}
               title={label}
               aria-label={label}
-              onClick={() => setActiveSection(label)}
+              onClick={() => {
+  setActiveSection(label);
+  setMobileNavOpen(false);
+}}
             >
               <Icon name={icon} />
               <span>{label}</span>
@@ -132,6 +143,7 @@ function App() {
             onClick={() => {
               setActiveChat('Hello NEXUS');
               setMessages([]);
+              setMobileNavOpen(false);
             }}
           >
             <span className="status-dot" />
@@ -153,6 +165,7 @@ function App() {
               onClick={() => {
                 setActiveChat(chat);
                 setMessages([]);
+                setMobileNavOpen(false);
               }}
             >
               <span className="status-dot muted" />
@@ -183,10 +196,22 @@ function App() {
 
         </div>
       </aside>
-
+{mobileNavOpen && (
+  <button
+    className="mobile-backdrop"
+    onClick={() => setMobileNavOpen(false)}
+    aria-label="Close navigation"
+  />
+)}
       {/* MAIN CHAT */}
       <section className="main-panel">
-
+<button
+  className="mobile-menu-button"
+  onClick={() => setMobileNavOpen(true)}
+  aria-label="Open navigation"
+>
+  <Icon name="menu" size={21} />
+</button>
         <div className="connection-indicator">
           <i /> SYSTEM ONLINE
         </div>
