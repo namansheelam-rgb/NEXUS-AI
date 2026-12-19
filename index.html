@@ -1573,6 +1573,7 @@ background:#0c1722;
   display:-webkit-box;
   -webkit-box-orient:vertical;
   -webkit-line-clamp:2;
+  line-clamp: 2;
   text-overflow:ellipsis;
   white-space:normal;
   overflow-wrap:anywhere;
@@ -2728,7 +2729,6 @@ textarea::placeholder {
   border-color: rgba(255,255,255,.08);
 }
 
-
 /* ==========================================
    NEXUS — HISTORY & SETTINGS FINAL OVERRIDES
 ========================================== */
@@ -2803,6 +2803,295 @@ textarea::placeholder {
   color: #c1cad3 !important;
 }
   
+/* NEXUS FILES — metallic window shell */
+.files-window-overlay {
+  background: rgba(4, 6, 9, 0.72);
+  backdrop-filter: blur(12px);
+}
+
+.files-window {
+  background: #17191d;
+  border: 1px solid rgba(190, 202, 218, 0.18);
+  border-radius: 18px;
+  box-shadow:
+    0 30px 100px rgba(0, 0, 0, 0.62),
+    0 0 1px rgba(220, 230, 245, 0.25);
+}
+
+.files-window-titlebar {
+  background: linear-gradient(120deg, #24272d, #191b20);
+  border-bottom: 1px solid rgba(190, 202, 218, 0.12);
+}
+
+.files-window-heading {
+  color: #e5e9ef;
+  letter-spacing: 1.6px;
+}
+
+.files-window-indicator {
+  background: #b7c1ce;
+  box-shadow: 0 0 10px rgba(190, 202, 218, 0.4);
+}
+
+.files-window-controls button {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(190, 202, 218, 0.13);
+  color: #dce2eb;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.files-window-controls button:hover {
+  background: rgba(190, 202, 218, 0.12);
+  border-color: rgba(190, 202, 218, 0.28);
+}
+
+.files-window-controls #filesClose:hover {
+  background: rgba(150, 55, 65, 0.7);
+  border-color: rgba(210, 100, 110, 0.55);
+}
+
+#filesRestoreButton {
+  background: linear-gradient(120deg, #24272d, #191b20);
+  border-color: rgba(190, 202, 218, 0.2);
+  color: #e5e9ef;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.48);
+}
+
+#filesRestoreButton:hover {
+  background: #292d34;
+  border-color: rgba(190, 202, 218, 0.38);
+}
+
+#filesRestoreButton .restore-symbol {
+  color: #b7c1ce;
+}
+
+/* NEXUS FILES — WORKSPACE HEADER */
+.files-window-body .files-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(190, 202, 218, 0.10);
+  margin-bottom: 20px;
+}
+
+.files-window-body .files-header h2 {
+  color: #e5e9ef;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+
+.files-window-body .files-header p {
+  color: #929aa4;
+  font-size: 12px;
+}
+
+.files-window-body .files-header button {
+  border: 1px solid rgba(190, 202, 218, 0.16);
+  border-radius: 10px;
+  background: #24272d;
+  color: #dce2eb;
+  padding: 9px 13px;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.files-window-body .files-header button:hover {
+  background: #30343a;
+  border-color: rgba(190, 202, 218, 0.32);
+}
+
+/* TOOLBAR */
+.files-window-body .files-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.files-window-body .files-toolbar input,
+.files-window-body .files-toolbar select {
+  min-height: 40px;
+  border: 1px solid rgba(190, 202, 218, 0.13);
+  border-radius: 10px;
+  background: #202328;
+  color: #e5e9ef;
+  padding: 0 12px;
+  outline: none;
+}
+
+.files-window-body .files-toolbar input::placeholder {
+  color: #818993;
+}
+
+.files-window-body .files-toolbar input:focus,
+.files-window-body .files-toolbar select:focus {
+  border-color: rgba(190, 202, 218, 0.42);
+  box-shadow: 0 0 0 2px rgba(190, 202, 218, 0.05);
+}
+
+/* FOLDER NAVIGATION */
+.files-window-body #driveBackButton {
+  border: 1px solid rgba(190, 202, 218, 0.14);
+  border-radius: 9px;
+  background: #24272d;
+  color: #dce2eb;
+  padding: 9px 13px;
+}
+
+.files-window-body #driveBackButton:hover {
+  background: #30343a;
+}
+
+.files-window-body #driveBreadcrumbs {
+  color: #aeb6c0;
+  font-size: 12px;
+}
+
+/* NEXUS FILES — FILE GRID */
+.files-window-body #driveFileList {
+  gap: 14px;
+  color: #929aa4;
+}
+
+.files-window-body .drive-file-row {
+  background: linear-gradient(145deg, #24272d, #1d2025);
+  border: 1px solid rgba(190, 202, 218, 0.10);
+  border-radius: 13px;
+  color: #e5e9ef;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.files-window-body .drive-file-row:hover {
+  background: #292d33;
+  border-color: rgba(190, 202, 218, 0.30);
+  transform: translateY(-2px);
+}
+
+.files-window-body .drive-file-row.is-selected {
+  background: rgba(190, 202, 218, 0.10);
+  border-color: rgba(190, 202, 218, 0.55);
+}
+
+.files-window-body .drive-file-row:focus-visible {
+  outline: 2px solid #b7c1ce;
+  outline-offset: 2px;
+}
+
+/* FILE ICONS */
+.files-window-body .drive-file-icon {
+  border-radius: 10px;
+}
+
+.files-window-body .drive-file-icon.folder {
+  background: rgba(190, 202, 218, 0.10);
+  color: #b7c1ce;
+}
+
+.files-window-body .drive-file-icon.pdf {
+  background: rgba(220, 100, 100, 0.12);
+  color: #e18b8b;
+}
+
+.files-window-body .drive-file-icon.image {
+  background: rgba(170, 150, 210, 0.12);
+  color: #b6a4d5;
+}
+
+.files-window-body .drive-file-icon.document {
+  background: rgba(120, 160, 210, 0.12);
+  color: #9db7d6;
+}
+
+.files-window-body .drive-file-icon.spreadsheet {
+  background: rgba(110, 175, 140, 0.12);
+  color: #91c5a6;
+}
+
+.files-window-body .drive-file-icon.presentation {
+  background: rgba(210, 160, 105, 0.12);
+  color: #d6b184;
+}
+
+.files-window-body .drive-file-icon.generic {
+  background: rgba(190, 202, 218, 0.08);
+  color: #aeb8c4;
+}
+
+/* FILE INFORMATION */
+.files-window-body .drive-file-info span {
+  color: #e5e9ef;
+  font-weight: 550;
+}
+
+.files-window-body .drive-file-info small {
+  color: #929aa4;
+}
+
+/* SELECTION CONTROL */
+.files-window-body .drive-file-select {
+  background: #202328;
+  border-color: rgba(190, 202, 218, 0.45);
+  color: #17191d;
+}
+
+.files-window-body .drive-file-select[aria-pressed="true"] {
+  background: #c1cad3;
+  border-color: #c1cad3;
+}
+
+/* THREE-DOT MENU */
+.files-window-body .drive-file-menu-button {
+  background: rgba(20, 22, 26, 0.75);
+  border-color: rgba(190, 202, 218, 0.10);
+  color: #b7c1ce;
+}
+
+.files-window-body .drive-file-menu-button:hover,
+.files-window-body .drive-file-menu-button[aria-expanded="true"] {
+  background: #343941;
+  border-color: rgba(190, 202, 218, 0.25);
+  color: #edf0f3;
+}
+
+.files-window-body .drive-file-menu {
+  background: #202328;
+  border-color: rgba(190, 202, 218, 0.18);
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.5);
+}
+
+.files-window-body .drive-file-menu button,
+.files-window-body .drive-file-menu a {
+  color: #dce2eb;
+}
+
+.files-window-body .drive-file-menu button:hover,
+.files-window-body .drive-file-menu a:hover {
+  background: #30343a;
+}
+
+/* SELECTION BAR */
+.files-window-body .drive-selection-bar {
+  background: #202328;
+  border-color: rgba(190, 202, 218, 0.14);
+  color: #e5e9ef;
+}
+
+.files-window-body .drive-selection-bar button {
+  color: #c1cad3;
+  border-color: rgba(190, 202, 218, 0.20);
+}
+
+.files-window-body .drive-selection-bar button.danger {
+  color: #e18b8b;
+  border-color: rgba(225, 139, 139, 0.35);
+}
+
 </style>
 </head>
 
