@@ -96,6 +96,6 @@ Use relative paths when referencing local assets. Avoid depending on files hoste
 
 ## 6. Current architecture status
 
-The frontend has been separated into individual CSS and JavaScript files. The original source files remain as temporary backups pending final validation.
+The frontend has been separated into individual CSS and JavaScript files. Temporary source backups were retained locally during validation and were not committed to the repository.
 
 The React migration prototype is separate and is not part of this architecture.
