@@ -1,0 +1,388 @@
+/* =====================================================
+   3. LEFT SIDEBAR
+===================================================== */
+
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px 14px 12px;
+  background: rgba(20,21,24,.96);
+  border-right: 1px solid var(--border);
+}
+
+/* Brand and unified toggle */
+
+.panels-collapsed .brand-row {
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.panels-collapsed .brand-name {
+  display: none;
+}
+
+/* New conversation icon */
+
+.panels-collapsed .new-chat {
+  justify-content: center;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  margin: 22px 0 18px;
+  padding: 0;
+}
+
+.panels-collapsed .new-chat span {
+  display: none;
+}
+
+/* Navigation icons */
+
+.panels-collapsed .nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  margin-bottom: 15px;
+}
+
+.panels-collapsed .section-label {
+  display: none;
+}
+
+.panels-collapsed .nav-item {
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  margin: 0 auto;
+}
+
+.panels-collapsed .nav-item span {
+  display: none;
+}
+
+/* Hide pinned and recent section */
+
+.panels-collapsed .conversation-list {
+  display: none;
+}
+
+/* Settings above profile avatar */
+
+.panels-collapsed .profile-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+  padding: 12px 0 3px;
+}
+
+.panels-collapsed .profile-copy {
+  display: none;
+}
+
+.panels-collapsed .profile-area .icon-button {
+  order: 1;
+  margin: 0 auto;
+}
+
+.panels-collapsed .profile-avatar {
+  order: 2;
+  margin: 0 auto;
+}
+
+/* Brand */
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 42px;
+  margin-bottom: 25px;
+  padding: 0 4px;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #8994a3;
+  border-radius: 11px;
+  color: #e8edf4;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  background: linear-gradient(145deg,#454b54,#17191d 65%);
+  box-shadow:
+    inset 0 1px 2px #ffffff30,
+    0 3px 12px #0008;
+}
+
+.brand-name {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.brand-name span {
+  color: #818995;
+  font-weight: 400;
+  letter-spacing: 1px;
+}
+
+/* General icon buttons */
+
+.icon-button,
+.small-icon {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #858d98;
+}
+
+.icon-button {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
+.icon-button:hover,
+.small-icon:hover {
+  color: white;
+  background: #ffffff0c;
+}
+
+.panel-toggle {
+  flex: 0 0 auto;
+}
+
+/* New conversation */
+
+.new-chat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  height: 42px;
+  margin-bottom: 27px;
+  border: 1px solid #747f8d55;
+  border-radius: 10px;
+  background: linear-gradient(110deg,#333942,#22252a);
+  color: #e9edf3;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: inset 0 1px #ffffff12;
+}
+
+.new-chat:hover {
+  background: #3a414a;
+}
+
+/* Workspace navigation */
+
+.nav-group {
+  margin-bottom: 23px;
+}
+
+.section-label,
+.list-heading {
+  color: #777f8b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+}
+
+.section-label {
+  margin: 0 8px 10px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 39px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #a5abb4;
+  font-size: 12px;
+  text-align: left;
+}
+
+.nav-item.selected {
+  color: #e7ebf0;
+  background: #ffffff0b;
+}
+
+.nav-item:hover {
+  background: #ffffff0a;
+}
+
+/* Conversation list */
+
+.conversation-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  margin: 0 0 9px;
+}
+
+.list-heading svg {
+  color: #737d8a;
+}
+
+.conversation-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  margin-bottom: 4px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #939aa5;
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.conversation-item:hover {
+  background: #ffffff09;
+}
+
+.conversation-item.active {
+  color: #e5e9ef;
+  border-color: #ffffff0b;
+  background: linear-gradient(100deg,#292d33,#202328);
+}
+
+.status-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #aab6c5;
+  box-shadow: 0 0 8px #aab6c566;
+}
+
+.status-dot.muted {
+  background: #505761;
+  box-shadow: none;
+}
+
+.recent-heading {
+  margin-top: 25px;
+}
+
+.small-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+/* Profile and settings */
+
+.profile-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 4px 3px;
+  border-top: 1px solid var(--border);
+}
+
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 33px;
+  height: 33px;
+  border: 1px solid #929ba8;
+  border-radius: 50%;
+  background: linear-gradient(145deg,#626c7a,#25282e);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profile-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.profile-copy strong {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.profile-copy span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+/* =====================================================
+   4. MAIN CHAT AREA
+===================================================== */
+
+.main-panel {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* System status */
+
+.connection-indicator {
+  position: absolute;
+  top: 21px;
+  left: 24px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #828b96;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.connection-indicator i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9caeaa;
+  box-shadow: 0 0 8px #9caeaa88;
+}
+

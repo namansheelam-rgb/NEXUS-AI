@@ -1,4 +1,4 @@
-
+import './components/LiquidCore/LiquidCore.css';
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';

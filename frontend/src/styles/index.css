@@ -1,6 +1,8 @@
 @import './base.css';
 @import './layout.css';
 @import './sidebar.css';
+@import '../components/Chat/Chat.css';
 @import './chat.css';
+@import '../components/ContextPanel/ContextPanel.css';
 @import './sidebar-overrides.css';
 @import './responsive.css';

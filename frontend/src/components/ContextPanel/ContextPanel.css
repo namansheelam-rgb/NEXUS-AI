@@ -1,0 +1,120 @@
+
+/* =====================================================
+   8. RIGHT CONTEXT PANEL
+===================================================== */
+
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 21px 15px 16px;
+  border-left: 1px solid var(--border);
+  background: rgba(20,21,24,.88);
+}
+
+.right-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  margin-bottom: 24px;
+  padding: 0 5px;
+  color: #9aa3af;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+}
+
+.context-card {
+  padding: 17px 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: linear-gradient(145deg,#202329,#181a1e);
+}
+
+.context-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 15px;
+  border: 1px solid #aab6c533;
+  border-radius: 10px;
+  background: #aab6c510;
+  color: #b8c2cf;
+}
+
+.context-card strong {
+  color: #dce1e8;
+  font-size: 12px;
+}
+
+.context-card p {
+  margin: 8px 0 0;
+  color: #818995;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.context-section {
+  margin-top: 30px;
+}
+
+.context-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 39px;
+  padding: 0 9px;
+  border: 0;
+  border-bottom: 1px solid #ffffff09;
+  background: transparent;
+  color: #a0a7b1;
+  font-size: 10px;
+  text-align: left;
+}
+
+.context-link:hover {
+  color: white;
+}
+
+.context-link span:last-child {
+  color: #646d78;
+  font-size: 17px;
+}
+
+.right-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding: 20px 5px 4px;
+  color: #7d8793;
+  font-size: 8px;
+  letter-spacing: 1.5px;
+}
+
+.footer-orb {
+  width: 31px;
+  height: 31px;
+  margin-bottom: 4px;
+  border: 1px solid #aab6c566;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #e4e8ed,
+    #626d7a 35%,
+    #22262c 75%
+  );
+  box-shadow:
+    inset 1px 1px 4px #fff8,
+    0 0 18px #aab6c522;
+}
+
+.right-footer small {
+  color: #5f6873;
+  font-size: 9px;
+  letter-spacing: 0;
+}
