@@ -7,6 +7,7 @@ export default defineConfig({
   base: '/NEXUS-AI/',
   build: {
     outDir: 'dist',
+    assetsDir: 'react-assets',
     emptyOutDir: true
   }
 });
