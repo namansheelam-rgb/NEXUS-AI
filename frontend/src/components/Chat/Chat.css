@@ -155,7 +155,6 @@
   }
 }
 
-
 /* =====================================================
    7. MESSAGE COMPOSER
 ===================================================== */
@@ -166,7 +165,6 @@
   padding: 10px 24px 18px;
 }
  
-
 .composer {
   display: flex;
   align-items: center;
@@ -271,4 +269,39 @@
   image-rendering: pixelated;
   flex-shrink: 0;
   transform: translateY(-2px);
+}
+
+/* =====================================================
+   4. MAIN CHAT AREA
+===================================================== */
+
+.main-panel {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* System status */
+
+.connection-indicator {
+  position: absolute;
+  top: 21px;
+  left: 24px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #828b96;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.connection-indicator i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9caeaa;
+  box-shadow: 0 0 8px #9caeaa88;
 }

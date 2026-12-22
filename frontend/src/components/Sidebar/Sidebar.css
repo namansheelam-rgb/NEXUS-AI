@@ -1,3 +1,4 @@
+
 /* =====================================================
    3. LEFT SIDEBAR
 ===================================================== */
@@ -9,96 +10,6 @@
   padding: 20px 14px 12px;
   background: rgba(20,21,24,.96);
   border-right: 1px solid var(--border);
-}
-
-/* Brand and unified toggle */
-
-.panels-collapsed .brand-row {
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  height: auto;
-  margin-bottom: 0;
-  padding: 0;
-}
-
-.panels-collapsed .brand-name {
-  display: none;
-}
-
-/* New conversation icon */
-
-.panels-collapsed .new-chat {
-  justify-content: center;
-  width: 42px;
-  min-width: 42px;
-  height: 42px;
-  margin: 22px 0 18px;
-  padding: 0;
-}
-
-.panels-collapsed .new-chat span {
-  display: none;
-}
-
-/* Navigation icons */
-
-.panels-collapsed .nav-group {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: 100%;
-  margin-bottom: 15px;
-}
-
-.panels-collapsed .section-label {
-  display: none;
-}
-
-.panels-collapsed .nav-item {
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  margin: 0 auto;
-}
-
-.panels-collapsed .nav-item span {
-  display: none;
-}
-
-/* Hide pinned and recent section */
-
-.panels-collapsed .conversation-list {
-  display: none;
-}
-
-/* Settings above profile avatar */
-
-.panels-collapsed .profile-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  width: 100%;
-  margin-top: auto;
-  padding: 12px 0 3px;
-}
-
-.panels-collapsed .profile-copy {
-  display: none;
-}
-
-.panels-collapsed .profile-area .icon-button {
-  order: 1;
-  margin: 0 auto;
-}
-
-.panels-collapsed .profile-avatar {
-  order: 2;
-  margin: 0 auto;
 }
 
 /* Brand */
@@ -352,37 +263,136 @@
 }
 
 /* =====================================================
-   4. MAIN CHAT AREA
+   9. COLLAPSED SIDEBAR
 ===================================================== */
 
-.main-panel {
+.panels-collapsed .left-panel {
+  align-items: center;
+  padding: 14px 7px;
+}
+
+/* Brand and unified toggle */
+
+.panels-collapsed .brand-row {
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.panels-collapsed .brand-name {
+  display: none;
+}
+
+/* New conversation icon */
+
+.panels-collapsed .new-chat {
+  justify-content: center;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  margin: 22px 0 18px;
+  padding: 0;
+}
+
+.panels-collapsed .new-chat span {
+  display: none;
+}
+
+/* Navigation icons */
+
+.panels-collapsed .nav-group {
   display: flex;
   flex-direction: column;
-  position: relative;
-  min-width: 0;
-  min-height: 0;
+  gap: 5px;
+  width: 100%;
+  margin-bottom: 15px;
 }
 
-/* System status */
+.panels-collapsed .section-label {
+  display: none;
+}
 
-.connection-indicator {
-  position: absolute;
-  top: 21px;
-  left: 24px;
-  z-index: 5;
+.panels-collapsed .nav-item {
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  margin: 0 auto;
+}
+
+.panels-collapsed .nav-item span {
+  display: none;
+}
+
+/* Hide pinned and recent section */
+
+.panels-collapsed .conversation-list {
+  display: none;
+}
+
+/* Settings above profile avatar */
+
+.panels-collapsed .profile-area {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 7px;
-  color: #828b96;
-  font-size: 9px;
-  letter-spacing: 1px;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+  padding: 12px 0 3px;
 }
 
-.connection-indicator i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #9caeaa;
-  box-shadow: 0 0 8px #9caeaa88;
+.panels-collapsed .profile-copy {
+  display: none;
 }
 
+.panels-collapsed .profile-area .icon-button {
+  order: 1;
+  margin: 0 auto;
+}
+
+.panels-collapsed .profile-avatar {
+  order: 2;
+  margin: 0 auto;
+}
+
+/* =====================================================
+   10. COLLAPSED SIDEBAR TOOLTIPS
+===================================================== */
+
+@media (hover: hover) {
+
+  .panels-collapsed .new-chat,
+  .panels-collapsed .nav-item,
+  .panels-collapsed .profile-area .icon-button {
+    position: relative;
+  }
+
+  .panels-collapsed .new-chat:hover::after,
+  .panels-collapsed .nav-item:hover::after,
+  .panels-collapsed .profile-area .icon-button:hover::after {
+    content: attr(title);
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 100;
+    width: max-content;
+    padding: 8px 11px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 7px;
+    background: #25282e;
+    color: #e9edf2;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .2px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 5px 18px #0008;
+  }
+}
