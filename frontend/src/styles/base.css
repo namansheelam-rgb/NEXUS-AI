@@ -1,0 +1,74 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Manrope:wght@400;500;600&family=Sora:wght@400;500;600&family=Outfit:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+/* =====================================================
+   1. GLOBAL FOUNDATION
+===================================================== */
+
+:root {
+  font-family: 'Inter', sans-serif;
+  color: #e9ebef;
+  background: #101113;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --background: #101113;
+  --panel: #151619;
+  --panel-light: #1b1d21;
+  --border: rgba(255,255,255,.075);
+  --muted: #777e88;
+  --text: #e9ebef;
+  --accent: #aeb9c8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  min-width: 320px;
+  min-height: 0;
+  margin: 0;
+}
+
+body {
+  min-height: 0;
+  overflow: hidden;
+  background: var(--background);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+  cursor: pointer;
+}
+
+/* =====================================================
+   2. APPLICATION SHELL
+===================================================== */
+
+.nexus-shell {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr) 260px;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 52% 45%,
+      rgba(116,129,148,.055),
+      transparent 45%
+    ),
+    var(--background);
+}
+
