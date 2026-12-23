@@ -41,6 +41,43 @@ function renderMarkdown(element, text, renderDiagrams = false) {
       template.innerHTML
     );
 
+    if (renderDiagrams) {
+      element.querySelectorAll("pre").forEach(pre => {
+        if (pre.parentElement?.classList.contains("code-block-wrap")) return;
+        const codeEl = pre.querySelector("code");
+        const langMatch = codeEl?.className?.match(/language-([\w-]+)/);
+        const lang = langMatch ? langMatch[1] : "code";
+
+        const wrap = document.createElement("div");
+        wrap.className = "code-block-wrap";
+
+        const header = document.createElement("div");
+        header.className = "code-block-header";
+
+        const label = document.createElement("span");
+        label.textContent = lang;
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "code-copy-btn";
+        copyBtn.textContent = "Copy";
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(codeEl ? codeEl.textContent : pre.textContent);
+            copyBtn.textContent = "Copied";
+            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1600);
+          } catch (err) {
+            copyBtn.textContent = "Failed";
+            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1600);
+          }
+        });
+
+        header.append(label, copyBtn);
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.append(header, pre);
+      });
+    }
+
     if (
       renderDiagrams &&
       typeof mermaid !== "undefined"
@@ -64,38 +101,63 @@ function addMessage(text, type, save = true, attachments = []) {
     (type === "user" ? "user-row" : "assistant-row");
 
   if (type === "assistant") {
-  const avatar = document.createElement("div");
-  avatar.className = "message-avatar ai-avatar";
+    const avatar = document.createElement("div");
+    avatar.className = "message-avatar ai-avatar";
 
-  const img = document.createElement("img");
-  img.src = "./assets/images/nexus-avatar.gif";
-  img.alt = "NEXUS animated avatar";
+    const img = document.createElement("img");
+    img.src = "./assets/images/nexus-avatar.gif";
+    img.alt = "NEXUS animated avatar";
 
-  avatar.appendChild(img);
-  row.appendChild(avatar);
-}
+    avatar.appendChild(img);
+    row.appendChild(avatar);
+  }
   
   const bubble = document.createElement("div");
   bubble.className = "message " +
     (type === "user" ? "user" : "assistant");
 
-  if (type === "assistant") {
-    const label = document.createElement("div");
-    label.className = "assistant-label";
-    label.textContent = "NEXUS";
-    bubble.appendChild(label);
-  }
-
   const body = document.createElement("div");
   body.className = "message-body";
 
-if (type === "assistant") {
-  renderMarkdown(body, text);
-} else {
-  body.textContent = text;
-}
+  if (type === "assistant") {
+    const header = document.createElement("div");
+    header.className = "assistant-header";
 
-bubble.appendChild(body);
+    const label = document.createElement("div");
+    label.className = "assistant-label";
+    label.textContent = "NEXUS";
+
+    const copyMsgBtn = document.createElement("button");
+    copyMsgBtn.type = "button";
+    copyMsgBtn.className = "message-copy-btn";
+    copyMsgBtn.textContent = "Copy";
+    copyMsgBtn.setAttribute("aria-label", "Copy response");
+    copyMsgBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(body.innerText || "");
+        copyMsgBtn.textContent = "Copied";
+        copyMsgBtn.classList.add("copied");
+        setTimeout(() => {
+          copyMsgBtn.textContent = "Copy";
+          copyMsgBtn.classList.remove("copied");
+        }, 1600);
+      } catch (err) {
+        copyMsgBtn.textContent = "Error";
+        setTimeout(() => { copyMsgBtn.textContent = "Copy"; }, 1600);
+      }
+    });
+
+    header.append(label, copyMsgBtn);
+    bubble.appendChild(header);
+  }
+
+  if (type === "assistant") {
+    renderMarkdown(body, text, true);
+  } else {
+    body.textContent = text;
+  }
+
+  bubble.appendChild(body);
   
   if (type === "user" && Array.isArray(attachments) && attachments.length) {
     const attachmentContainer = document.createElement("div");

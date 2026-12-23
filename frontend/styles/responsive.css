@@ -1,564 +1,357 @@
-/* RIGHT HISTORY PANEL */
+/* ==========================================================================
+   NEXUS AI — IPAD, TABLET & MOBILE RESPONSIVE ERGONOMICS
+   ========================================================================== */
 
-.history-panel {
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 22px 16px;
-  overflow: hidden;
-  background: #1a1c20;
-  border: 1px solid rgba(255,255,255,.08);
-  border-radius: 22px;
+/* ---- iPad Portrait & Medium Screens (<= 1024px) ---- */
+
+@media (max-width: 1024px) {
+  .app,
+  .app.history-collapsed {
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  }
+
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: grid;
+  }
+
+  /* Slide-over History Drawer */
+  .history-panel {
+    position: fixed;
+    top: calc(var(--shell-pad) + var(--sat));
+    right: calc(var(--shell-pad) + var(--sar));
+    bottom: calc(var(--shell-pad) + var(--sab));
+    width: min(320px, calc(100vw - 32px));
+    z-index: 50;
+    transform: translateX(calc(100% + 28px));
+    visibility: hidden;
+    opacity: 1 !important;
+    pointer-events: none;
+    margin-left: 0 !important;
+    padding: 18px 14px 14px !important;
+    border-width: 1px !important;
+    box-shadow: var(--shadow-lg);
+    transition:
+      transform var(--dur-slow) var(--ease-out),
+      visibility var(--dur-slow) var(--ease-out);
+  }
+
+  .app.history-drawer-open .history-panel {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .app.history-drawer-open .history-backdrop {
+    display: block;
+  }
+
+  /* Always reveal conversation action buttons on touch widths */
+  .history-action,
+  .delete-chat {
+    opacity: 0.85;
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+
+  .message-copy-btn {
+    opacity: 0.85;
+  }
+
+  .files-window-overlay {
+    padding: 14px;
+  }
 }
 
-.history-panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #dce1e7;
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 1.8px;
-}
+/* ---- Narrow Tablet / Mobile (<= 760px) ---- */
 
-.history-panel-header button {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  background: #292d33;
-  border: 1px solid rgba(255,255,255,.08);
-  border-radius: 12px;
-  color: #c1cad3;
-}
+@media (max-width: 760px) {
+  :root {
+    --shell-pad: 0px;
+    --shell-gap: 0px;
+  }
 
-.history-panel-header svg {
-  width: 19px;
-  height: 19px;
-}
-
-.history-panel #historySearchPanel {
-  width: 100%;
-}
-
-.history-panel #historySearchPanel input {
-  background: #292d33;
-  border: 1px solid rgba(255,255,255,.10);
-  border-radius: 12px;
-  padding: 12px;
-}
-
-.history-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-}
-
-.history-section .side-label {
-  margin: 0;
-  padding: 0 5px;
-  color: #929aa4;
-  font-size: 10px;
-  letter-spacing: 1.5px;
-}
-
-.history-list {
-  gap: 7px;
-}
-
-.history-item {
-  min-width: 0;
-  padding: 12px 9px;
-  background: #24272c;
-  border: 1px solid rgba(255,255,255,.05);
-  border-radius: 12px;
-  color: #d2d7dd;
-}
-
-.history-item:hover,
-.history-item.active {
-  background: #30343a;
-  border-color: rgba(255,255,255,.12);
-}
-
-.history-title {
-  color: inherit;
-  font-size: 11px;
-}
-
-.history-empty {
-  color: #818993;
-  font-size: 11px;
-  line-height: 1.6;
-  padding: 9px 5px;
-}
-
-/* PINNED : RECENT = 1 : 2 */
-
-.history-panel > .history-section {
-  flex: 1 1 0;
-  min-height: 0;
-}
-
-.history-panel > .recent-section {
-  flex: 2 1 0;
-}
-
-.history-section .history-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-/* MAIN CHAT PANEL */
-
-.main {
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  background: #1a1c20;
-  border: 1px solid rgba(255,255,255,.08);
-  border-radius: 22px;
-}
-
-.topbar {
-  border-bottom: 1px solid rgba(255,255,255,.06);
-}
-
-/* RESPONSIVE FALLBACK */
-
-@media(max-width: 700px) {
-  .app {
-    grid-template-columns: minmax(0,1fr);
-    padding: 6px;
+  .app,
+  .app.history-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
   }
 
   .sidebar,
-  .sidebar-resizer,
-  .history-panel {
+  .sidebar-resizer {
     display: none;
   }
 
   .main {
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .topbar {
+    height: calc(54px + var(--sat));
+    padding: var(--sat) calc(12px + var(--sar)) 0 calc(10px + var(--sal));
+  }
+
+  .top-divider,
+  .top-subtitle {
+    display: none;
+  }
+
+  .status {
+    padding: 4px 8px;
+  }
+
+  .status-label {
+    display: none;
+  }
+
+  .mobile-profile {
+    display: grid;
+  }
+
+  .topbar-icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .welcome {
+    padding: 16px 16px 20px;
+  }
+
+  .core-stage {
+    width: min(176px, 46vw);
+    height: min(176px, 46vw);
+    margin-bottom: 12px;
+  }
+
+  .prompt-suggestions {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 22px;
+  }
+
+  .suggestion-chip {
+    padding: 12px 14px;
+  }
+
+  .chat {
+    padding: 16px 14px 20px;
+    gap: 16px;
+  }
+
+  .message-row {
+    gap: 8px;
+  }
+
+  .message-avatar {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+    font-size: 11px;
+  }
+
+  .message,
+  .message.assistant {
+    max-width: calc(100% - 38px);
+    padding: 11px 14px;
+  }
+
+  .input-area {
+    padding: 8px calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal));
+  }
+
+  .input-box {
     border-radius: 18px;
+    padding: 6px 6px 6px 8px;
   }
-}
 
-/* ==========================================
-   NEXUS FILES — FLOATING WINDOW
-========================================== */
-
-.files-window-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  padding: 28px;
-  background: rgba(5, 8, 12, .58);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-}
-
-.files-window-overlay[hidden] {
-  display: none !important;
-}
-
-.files-window {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: min(1120px, 100%);
-  height: min(760px, 100%);
-  min-width: 320px;
-  min-height: 300px;
-  overflow: hidden;
-  border: 1px solid rgba(138,188,230,.28);
-  border-radius: 20px;
-  background: var(--files-bg);
-  box-shadow: 0 28px 100px rgba(0,0,0,.55);
-}
-
-.files-window-titlebar {
-  flex: 0 0 54px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px 0 20px;
-  background: #17283a;
-  border-bottom: 1px solid var(--files-border);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-
-.files-window-titlebar:active {
-  cursor: grabbing;
-}
-
-.files-window-heading {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  color: #dce9f5;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 2px;
-}
-
-.files-window-indicator {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--files-accent);
-  box-shadow: 0 0 9px rgba(138,188,230,.5);
-}
-
-.files-window-controls {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.files-window-controls button {
-  width: 32px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255,255,255,.08);
-  border-radius: 8px;
-  background: rgba(255,255,255,.045);
-  color: #dce9f5;
-  font-size: 17px;
-}
-
-.files-window-controls button:hover {
-  background: rgba(255,255,255,.12);
-}
-
-#filesClose:hover {
-  background: #8d3942;
-  border-color: #a64b55;
-}
-
-.files-window-body {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.files-window-body .files-workspace {
-  width: 100%;
-  height: 100%;
-  padding: 24px;
-  overflow-y: auto;
-  background: var(--files-bg);
-  color: #e6eef7;
-}
-
-.files-window-body .files-header h2 {
-  color: var(--files-accent);
-}
-
-.files-window-body .files-header button,
-.files-window-body .files-toolbar select,
-.files-window-body .files-toolbar input,
-.files-window-body #driveBackButton {
-  background: var(--files-panel);
-  border-color: var(--files-border);
-  color: #e6eef7;
-}
-
-.files-window-body .drive-file-row {
-  background: var(--files-panel);
-  border-color: var(--files-border);
-}
-
-.files-window-body .drive-file-row:hover {
-  border-color: var(--files-accent);
-}
-
-/* RESIZABLE WINDOW EDGES */
-
-.files-resize-handle {
-  position: absolute;
-  z-index: 5;
-  touch-action: none;
-}
-
-.resize-n,
-.resize-s {
-  left: 12px;
-  right: 12px;
-  height: 7px;
-  cursor: ns-resize;
-}
-
-.resize-n { top: 0; }
-.resize-s { bottom: 0; }
-
-.resize-e,
-.resize-w {
-  top: 12px;
-  bottom: 12px;
-  width: 7px;
-  cursor: ew-resize;
-}
-
-.resize-e { right: 0; }
-.resize-w { left: 0; }
-
-.resize-ne,
-.resize-nw,
-.resize-se,
-.resize-sw {
-  width: 17px;
-  height: 17px;
-}
-
-.resize-ne {
-  top: 0;
-  right: 0;
-  cursor: nesw-resize;
-}
-
-.resize-nw {
-  top: 0;
-  left: 0;
-  cursor: nwse-resize;
-}
-
-.resize-se {
-  right: 0;
-  bottom: 0;
-  cursor: nwse-resize;
-}
-
-.resize-sw {
-  left: 0;
-  bottom: 0;
-  cursor: nesw-resize;
-}
-
-/* MINIMISED WINDOW RESTORE BUTTON */
-
-#filesRestoreButton {
-  position: fixed;
-  z-index: 1100;
-  right: 24px;
-  bottom: 24px;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 13px 17px;
-  border: 1px solid var(--files-border);
-  border-radius: 13px;
-  background: #17283a;
-  color: #e6eef7;
-  box-shadow: 0 12px 35px rgba(0,0,0,.4);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 1.2px;
-}
-
-#filesRestoreButton[hidden] {
-  display: none !important;
-}
-
-#filesRestoreButton:hover {
-  background: #203950;
-  border-color: var(--files-accent);
-}
-
-.restore-symbol {
-  font-size: 17px;
-  color: var(--files-accent);
-}
-
-@media(max-width: 600px) {
-  #filesRestoreButton {
-    right: 12px;
-    bottom: 12px;
+  .attach-button,
+  .send {
+    width: 40px;
+    height: 40px;
   }
-}
 
-/* Maximised state */
+  textarea {
+    font-size: 16px; /* Prevent iOS/iPadOS auto-zoom on focus */
+  }
 
-.files-window.is-maximized {
-  width: 100%;
-  height: 100%;
-  border-radius: 12px;
-}
+  .disclaimer {
+    font-size: 9.5px;
+    margin-top: 6px;
+  }
 
-/* Smaller screens, including iPad */
+  /* Slide-over History Drawer full-height safe area */
+  .history-panel {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(320px, 86vw);
+    border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+    padding:
+      calc(16px + var(--sat))
+      calc(14px + var(--sar))
+      calc(14px + var(--sab))
+      14px !important;
+  }
 
-@media(max-width: 850px) {
+  /* Full-screen Settings Modal on Mobile */
+  .profile-modal-backdrop {
+    padding: 0;
+  }
+
+  .profile-modal {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+    padding:
+      0
+      calc(16px + var(--sar))
+      calc(28px + var(--sab))
+      calc(16px + var(--sal));
+  }
+
+  .settings-header {
+    padding-top: calc(16px + var(--sat));
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+
+  #settingsHome {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .settings-nav-item {
+    min-height: 68px;
+    padding: 13px 14px;
+  }
+
+  .modal-actions-inline {
+    grid-template-columns: 1fr;
+  }
+
+  .option-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .setting-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .about-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Full-screen Files Window on Mobile */
   .files-window-overlay {
-    padding: 12px;
+    padding: 0;
   }
 
   .files-window {
     width: 100%;
-    height: min(850px, 100%);
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
   }
 
-  .files-window-body .files-workspace {
-    padding: 18px;
+  .files-window-titlebar {
+    padding-top: var(--sat);
+    flex-basis: calc(50px + var(--sat));
   }
 
-  .files-window-body .files-toolbar {
-    flex-wrap: wrap;
+  .files-workspace {
+    padding: 16px calc(14px + var(--sar)) calc(24px + var(--sab)) calc(14px + var(--sal));
   }
 
-  .files-window-body .files-toolbar select {
+  .files-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .files-header-actions {
+    justify-content: space-between;
+  }
+
+  .files-toolbar {
+    flex-direction: column;
+  }
+
+  .files-toolbar select {
     min-width: 0;
-    flex: 1 1 150px;
+    width: 100%;
+  }
+
+  #driveFileList {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 10px;
+  }
+
+  .drive-preview-overlay {
+    padding: 0;
+  }
+
+  .drive-preview-window {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+
+  .drive-preview-header {
+    padding-top: calc(12px + var(--sat));
+  }
+
+  #filesRestoreButton {
+    right: calc(14px + var(--sar));
+    bottom: calc(84px + var(--sab));
   }
 }
 
-@media(max-width: 480px) {
-  .files-window-overlay {
-    padding: 5px;
+/* ---- Extra Small Phones (<= 420px) ---- */
+
+@media (max-width: 420px) {
+  .option-grid-3 {
+    grid-template-columns: 1fr;
   }
 
-  .files-window {
-    border-radius: 14px;
+  .quick-info {
+    display: none;
   }
 
-  .files-window-body .files-workspace {
-    padding: 13px;
+  .disclaimer {
+    display: none;
   }
 }
 
-/* ==========================================
-   NEXUS SETTINGS — GRAPHITE THEME
-========================================== */
+/* ---- Coarse Pointer / Touch Ergonomics (iPad + Mobile) ---- */
 
-.profile-modal {
-  background: #191b1f !important;
-  border-color: rgba(255,255,255,.09) !important;
-  color: #edf0f3;
-}
+@media (pointer: coarse) {
+  .drive-file-menu-button {
+    opacity: 1;
+    width: 34px;
+    height: 34px;
+  }
 
-.settings-section,
-.settings-nav-item {
-  background: #202328 !important;
-  border-color: rgba(255,255,255,.08) !important;
-  color: #edf0f3;
-}
+  .history-action,
+  .delete-chat {
+    opacity: 0.9;
+  }
 
-.settings-nav-item:hover,
-.settings-nav-item:focus-visible {
-  background: #292d33 !important;
-  border-color: rgba(193,202,211,.28) !important;
-}
+  .message-copy-btn {
+    opacity: 0.9;
+    padding: 5px 10px;
+  }
 
-.settings-nav-icon {
-  background: #292d33 !important;
-  color: #c1cad3 !important;
-}
-
-.settings-chevron {
-  color: #aeb6c0 !important;
-}
-
-.settings-section input,
-.settings-section select,
-.settings-section textarea {
-  background: #191b1f;
-  border-color: rgba(255,255,255,.12);
-  color: #edf0f3;
-}
-
-.settings-section button,
-.settings-page .modal-actions button {
-  border-color: rgba(255,255,255,.12);
-}
-
-.settings-header,
-.settings-page-heading h3 {
-  color: #edf0f3;
-}
-
-.settings-section,
-.settings-header {
-  border-color: rgba(255,255,255,.08);
-}
-
-
-/* ==========================================
-   NEXUS — HISTORY & SETTINGS FINAL OVERRIDES
-========================================== */
-
-/* PINNED / RECENT SPACE ALLOCATION */
-
-.history-panel {
-  display: flex;
-  flex-direction: column;
-}
-
-.history-panel > .history-section {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.history-panel > .recent-section {
-  flex: 2 1 0;
-}
-
-#pinnedHistoryList,
-#historyList {
-  flex: 1 1 0 !important;
-  min-height: 0;
-  max-height: none !important;
-  overflow-y: auto;
-  margin-bottom: 0 !important;
-}
-  
-/* SETTINGS — COMPLETE GRAPHITE BACKGROUND */
-
-.profile-modal-backdrop {
-  background: #111214 !important;
-}
-
-.profile-modal {
-  background: #191b1f !important;
-  color: #edf0f3 !important;
-  border-color: rgba(255,255,255,.08) !important;
-}
-
-.settings-header {
-  background: #191b1f !important;
-  border-color: rgba(255,255,255,.08) !important;
-}
-
-.settings-page {
-  color: #edf0f3;
-}
-
-.settings-page-heading h3 {
-  color: #edf0f3 !important;
-}
-
-.settings-nav-item {
-  background: #202328 !important;
-  color: #edf0f3 !important;
-  border-color: rgba(255,255,255,.08) !important;
-}
-
-.settings-nav-item:hover,
-.settings-nav-item:focus-visible {
-  background: #292d33 !important;
-  border-color: rgba(193,202,211,.28) !important;
-}
-
-.settings-nav-icon {
-  background: #292d33 !important;
-  color: #c1cad3 !important;
+  .attach-menu button {
+    padding: 12px;
+  }
 }
