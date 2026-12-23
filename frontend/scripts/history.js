@@ -139,8 +139,9 @@ const sorted = [...conversations]
         (conversation.id === currentConversationId ? " active" : "");
 
       const title = document.createElement("button");
+      title.type = "button";
       title.className = "history-title";
-      title.textContent = "◌  " + conversation.title;
+      title.textContent = conversation.title;
       title.title = conversation.title;
 
       title.addEventListener("click", () => {
@@ -148,8 +149,10 @@ const sorted = [...conversations]
       });
 
       const pin = document.createElement("button");
-      pin.className = "delete-chat";
+      pin.type = "button";
+      pin.className = "history-action" + (conversation.pinned ? " is-pinned" : "");
       pin.textContent = conversation.pinned ? "★" : "☆";
+      pin.setAttribute("aria-label", conversation.pinned ? "Unpin conversation" : "Pin conversation");
       pin.title = conversation.pinned
         ? "Unpin conversation"
         : "Pin conversation";
@@ -160,12 +163,14 @@ const sorted = [...conversations]
         conversation.pinned = !conversation.pinned;
 
         saveConversations();
-        renderHistory();
+        renderHistory(document.getElementById("historySearchInput")?.value || "");
       });
 
       const remove = document.createElement("button");
+      remove.type = "button";
       remove.className = "delete-chat";
       remove.textContent = "×";
+      remove.setAttribute("aria-label", "Delete conversation");
       remove.title = "Delete conversation";
 
       remove.addEventListener("click", async e => {
@@ -180,11 +185,11 @@ const sorted = [...conversations]
         if (currentConversationId === conversation.id) {
           currentConversationId = null;
           chat.innerHTML = "";
-          welcome.style.display = "block";
+          welcome.style.display = "flex";
         }
 
         saveConversations();
-        renderHistory();
+        renderHistory(document.getElementById("historySearchInput")?.value || "");
 
         try {
           await workerRequest({
@@ -203,6 +208,9 @@ const sorted = [...conversations]
 
   renderGroup(pinned, pinnedList, "No pinned conversations.");
   renderGroup(recent, recentList, "No recent conversations.");
+
+  const chatCountEl = document.getElementById("securityChatCount");
+  if (chatCountEl) chatCountEl.textContent = String(conversations.length);
 }
 
 document.getElementById("searchHistoryButton")
@@ -226,7 +234,8 @@ document.getElementById("historySearchInput")
   });
   
 function openConversation(id) {
-closeFilesWindow();
+  closeFilesWindow();
+  if (typeof closeHistoryDrawer === "function") closeHistoryDrawer();
   const conversation = conversations.find(c => c.id === id);
   if (!conversation) return;
 
@@ -252,24 +261,25 @@ closeFilesWindow();
     );
   });  
   
-  renderHistory();
+  renderHistory(document.getElementById("historySearchInput")?.value || "");
   requestAnimationFrame(scrollChatToBottom);
 }
 
 function newConversation() {
-if (!filesWindowOverlay.hidden || !filesRestoreButton.hidden) {
-  closeFilesWindow();
-}
+  if (!filesWindowOverlay.hidden || !filesRestoreButton.hidden) {
+    closeFilesWindow();
+  }
+  if (typeof closeHistoryDrawer === "function") closeHistoryDrawer();
   if (busy) return;
 
   currentConversationId = null;
   chat.innerHTML = "";
-  welcome.style.display = "block";
+  welcome.style.display = "flex";
 
   selectedAttachments = [];
   uploadedAttachmentCache.clear();
   renderAttachments();
-  renderHistory();
+  renderHistory(document.getElementById("historySearchInput")?.value || "");
 
   coreStimulus(.3);
   messageInput.focus();

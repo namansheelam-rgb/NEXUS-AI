@@ -1,6 +1,6 @@
 /* ==========================================
-   NEXUS LIQUID METAL ANIMATION
-========================================== */
+   NEXUS LIQUID TITANIUM CORE ANIMATION
+   ========================================== */
 
 let coreEnergy = 0;
 let targetEnergy = 0;
@@ -10,11 +10,48 @@ let currentSides = 9;
 let targetSides = 9;
 let lastSideChange = 0;
 
+function getCorePalette() {
+  const root = document.documentElement;
+  const theme = root.getAttribute("data-theme") || "obsidian";
+  const accent = root.getAttribute("data-accent") || "titanium";
+  const isLight = theme === "light";
+
+  const accents = {
+    titanium: { rgb: "212, 220, 228", glow: "rgba(212, 220, 228, 0.28)", hi: "#f8fafc", mid: "#9aa5b2", dark: "#2b3038", deep: "#111317" },
+    glacier:  { rgb: "149, 189, 219", glow: "rgba(149, 189, 219, 0.32)", hi: "#f2f8fc", mid: "#7da6c4", dark: "#243544", deep: "#0e151c" },
+    champagne:{ rgb: "216, 200, 176", glow: "rgba(216, 200, 176, 0.30)", hi: "#fcf8f1", mid: "#b8a78c", dark: "#3b342b", deep: "#171410" },
+    sage:     { rgb: "159, 192, 175", glow: "rgba(159, 192, 175, 0.30)", hi: "#f3f9f6", mid: "#85a896", dark: "#283830", deep: "#101613" }
+  };
+
+  const p = accents[accent] || accents.titanium;
+
+  if (isLight) {
+    return {
+      isLight: true,
+      rgb: "55, 68, 82",
+      glow: p.glow,
+      hi: "#ffffff",
+      mid: p.mid,
+      dark: p.dark,
+      deep: "#424b57"
+    };
+  }
+
+  return { isLight: false, ...p };
+}
+
+function isMotionReduced() {
+  const pref = document.documentElement.getAttribute("data-reduce-motion");
+  if (pref === "true") return true;
+  if (pref === "false") return false;
+  return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function smoothNoise(t, seed) {
   return (
-    Math.sin(t * 1.3 + seed) * .45 +
-    Math.sin(t * 2.1 + seed * 1.7) * .27 +
-    Math.cos(t * .7 + seed * .8) * .28
+    Math.sin(t * 1.25 + seed) * 0.45 +
+    Math.sin(t * 2.0 + seed * 1.7) * 0.27 +
+    Math.cos(t * 0.65 + seed * 0.8) * 0.28
   );
 }
 
@@ -22,15 +59,10 @@ function polygonPoints(w, h, time, radius, sides, energy, layer = 0) {
   const points = [];
 
   for (let i = 0; i < sides; i++) {
-    const angle = Math.PI * 2 * i / sides;
-
-    const noise = smoothNoise(
-      time * .8 + i * .65 + layer * 2,
-      morphSeed + i * .9
-    );
-
-    const ripple = Math.sin(time * 2.1 + i * 1.4 + layer) * .035;
-    const deformation = noise * (.10 + energy * .18) + ripple;
+    const angle = (Math.PI * 2 * i) / sides;
+    const noise = smoothNoise(time * 0.72 + i * 0.65 + layer * 2, morphSeed + i * 0.9);
+    const ripple = Math.sin(time * 1.9 + i * 1.4 + layer) * 0.03;
+    const deformation = noise * (0.09 + energy * 0.16) + ripple;
     const r = radius * (1 + deformation);
 
     points.push({
@@ -57,12 +89,7 @@ function drawSmoothPolygon(ctx, points) {
   for (let i = 1; i <= points.length; i++) {
     const p = points[i % points.length];
     const n = points[(i + 1) % points.length];
-
-    ctx.quadraticCurveTo(
-      p.x, p.y,
-      (p.x + n.x) / 2,
-      (p.y + n.y) / 2
-    );
+    ctx.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
   }
 
   ctx.closePath();
@@ -88,149 +115,136 @@ function drawOneCore(canvas, t, energy) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  const radius = Math.min(w, h) * .34;
+  const pal = getCorePalette();
+  const radius = Math.min(w, h) * 0.34;
 
-  const glow = ctx.createRadialGradient(
-    w / 2, h / 2, 1,
-    w / 2, h / 2, radius * 2.1
-  );
-
-  glow.addColorStop(0, `rgba(27,165,220,${.13 + energy * .12})`);
-  glow.addColorStop(.55, "rgba(12,78,120,.05)");
+  // Soft ambient halo (fades cleanly to 0 before canvas bounds)
+  const glow = ctx.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, radius * 1.44);
+  glow.addColorStop(0, `rgba(${pal.rgb}, ${pal.isLight ? 0.14 + energy * 0.08 : 0.16 + energy * 0.12})`);
+  glow.addColorStop(0.58, `rgba(${pal.rgb}, 0.04)`);
   glow.addColorStop(1, "rgba(0,0,0,0)");
-
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
 
-  const count = Math.max(12, Math.floor(24 + energy * 22));
-
+  // Subtle orbital dust particles
+  const count = Math.max(10, Math.floor(18 + energy * 18));
   for (let i = 0; i < count; i++) {
-    const a = i * 2.399 + t * (.15 + energy * .5);
-    const orbit = radius * (1.1 + .15 * Math.sin(t + i));
-
+    const a = i * 2.399 + t * (0.12 + energy * 0.4);
+    const orbit = radius * (1.16 + 0.14 * Math.sin(t * 0.8 + i));
     const x = w / 2 + Math.cos(a) * orbit;
     const y = h / 2 + Math.sin(a) * orbit;
 
     ctx.beginPath();
-    ctx.arc(x, y, .65 + energy * .7, 0, Math.PI * 2);
-    ctx.fillStyle =
-      `rgba(90,220,255,${.12 + .3 * Math.abs(Math.sin(t * 1.8 + i))})`;
+    ctx.arc(x, y, 0.7 + energy * 0.6, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${pal.rgb}, ${0.14 + 0.24 * Math.abs(Math.sin(t * 1.5 + i))})`;
     ctx.fill();
   }
 
   const sides = Math.round(currentSides);
 
-  const outer = polygonPoints(
-    w, h, t, radius * 1.16, sides + 3, energy, 2
-  );
-
+  // Outer precision contour ring
+  const outer = polygonPoints(w, h, t, radius * 1.15, sides + 3, energy, 2);
   drawSmoothPolygon(ctx, outer);
-  ctx.strokeStyle = `rgba(69,210,255,${.2 + energy * .3})`;
-  ctx.lineWidth = .8;
-  ctx.shadowColor = "#38cfff";
-  ctx.shadowBlur = 8 + energy * 12;
+  ctx.strokeStyle = `rgba(${pal.rgb}, ${0.22 + energy * 0.28})`;
+  ctx.lineWidth = 0.85;
   ctx.stroke();
-  ctx.shadowBlur = 0;
 
+  // Primary liquid mercury/titanium body
   const pts = polygonPoints(w, h, t, radius, sides, energy, 0);
   drawSmoothPolygon(ctx, pts);
 
   const metal = ctx.createRadialGradient(
-    w * .39, h * .34, 1,
-    w * .53, h * .54, radius * 1.4
+    w * 0.37, h * 0.32, 2,
+    w * 0.52, h * 0.54, radius * 1.38
   );
 
-  metal.addColorStop(0, "#f2ffff");
-  metal.addColorStop(.12, "#8eeaff");
-  metal.addColorStop(.27, "#426c83");
-  metal.addColorStop(.43, "#162e40");
-  metal.addColorStop(.58, "#8bb7c5");
-  metal.addColorStop(.72, "#172b39");
-  metal.addColorStop(.88, "#315a70");
-  metal.addColorStop(1, "#08131e");
+  if (pal.isLight) {
+    metal.addColorStop(0, "#ffffff");
+    metal.addColorStop(0.20, pal.mid);
+    metal.addColorStop(0.45, "#747f8d");
+    metal.addColorStop(0.68, "#d5dbe3");
+    metal.addColorStop(0.88, "#586270");
+    metal.addColorStop(1, "#2f3640");
+  } else {
+    metal.addColorStop(0, pal.hi);
+    metal.addColorStop(0.14, `rgba(${pal.rgb}, 0.92)`);
+    metal.addColorStop(0.32, "#59626f");
+    metal.addColorStop(0.50, pal.dark);
+    metal.addColorStop(0.66, pal.mid);
+    metal.addColorStop(0.82, "#22262e");
+    metal.addColorStop(1, pal.deep);
+  }
 
   ctx.fillStyle = metal;
-  ctx.shadowColor = "#21b9ed";
-  ctx.shadowBlur = 10 + energy * 17;
+  ctx.shadowColor = pal.glow;
+  ctx.shadowBlur = 14 + energy * 18;
   ctx.fill();
   ctx.shadowBlur = 0;
 
+  // Specular metallic sheen inside clipped body
   ctx.save();
   drawSmoothPolygon(ctx, pts);
   ctx.clip();
 
-  const shine = ctx.createLinearGradient(w * .2, h * .1, w * .8, h * .9);
-  shine.addColorStop(0, "rgba(255,255,255,.45)");
-  shine.addColorStop(.2, "rgba(110,235,255,.12)");
-  shine.addColorStop(.5, "rgba(0,0,0,.12)");
-  shine.addColorStop(.75, "rgba(80,210,255,.16)");
-  shine.addColorStop(1, "rgba(255,255,255,.3)");
-
+  const shine = ctx.createLinearGradient(w * 0.18, h * 0.12, w * 0.82, h * 0.88);
+  shine.addColorStop(0, "rgba(255, 255, 255, 0.38)");
+  shine.addColorStop(0.28, `rgba(${pal.rgb}, 0.10)`);
+  shine.addColorStop(0.52, "rgba(0, 0, 0, 0.18)");
+  shine.addColorStop(0.78, `rgba(${pal.rgb}, 0.16)`);
+  shine.addColorStop(1, "rgba(255, 255, 255, 0.24)");
   ctx.fillStyle = shine;
   ctx.fillRect(0, 0, w, h);
 
-  const rx = w * (.5 + .23 * Math.sin(t * .65));
-  const ry = h * (.5 + .2 * Math.cos(t * .83));
-
-  const reflection = ctx.createRadialGradient(
-    rx, ry, 1, rx, ry, radius * .85
-  );
-
-  reflection.addColorStop(0, `rgba(190,250,255,${.2 + energy * .18})`);
-  reflection.addColorStop(.35, "rgba(45,180,220,.1)");
+  const rx = w * (0.5 + 0.22 * Math.sin(t * 0.6));
+  const ry = h * (0.5 + 0.18 * Math.cos(t * 0.78));
+  const reflection = ctx.createRadialGradient(rx, ry, 1, rx, ry, radius * 0.85);
+  reflection.addColorStop(0, `rgba(255, 255, 255, ${0.22 + energy * 0.18})`);
+  reflection.addColorStop(0.38, `rgba(${pal.rgb}, 0.08)`);
   reflection.addColorStop(1, "rgba(0,0,0,0)");
-
   ctx.fillStyle = reflection;
   ctx.fillRect(0, 0, w, h);
   ctx.restore();
 
-  const inner = polygonPoints(
-    w, h, t * 1.35, radius * .62, sides + 2, energy, 4
-  );
-
+  // Inner refractive contour
+  const inner = polygonPoints(w, h, t * 1.25, radius * 0.62, sides + 2, energy, 4);
   drawSmoothPolygon(ctx, inner);
-  ctx.strokeStyle = `rgba(105,230,255,${.18 + energy * .32})`;
-  ctx.lineWidth = .8;
-  ctx.shadowColor = "#54dfff";
-  ctx.shadowBlur = 6;
+  ctx.strokeStyle = `rgba(${pal.rgb}, ${0.20 + energy * 0.26})`;
+  ctx.lineWidth = 0.8;
   ctx.stroke();
-  ctx.shadowBlur = 0;
 
-  const nr = radius * (.16 + energy * .035);
-
+  // Luminous titanium nucleus
+  const nr = radius * (0.14 + energy * 0.04);
   const nucleus = ctx.createRadialGradient(
     w / 2 - 2, h / 2 - 2, 1,
     w / 2, h / 2, nr
   );
-
-  nucleus.addColorStop(0, "#fff");
-  nucleus.addColorStop(.25, "#9df0ff");
-  nucleus.addColorStop(.65, "#1789bd");
-  nucleus.addColorStop(1, "rgba(10,50,80,.1)");
+  nucleus.addColorStop(0, "#ffffff");
+  nucleus.addColorStop(0.38, `rgba(${pal.rgb}, 0.9)`);
+  nucleus.addColorStop(1, `rgba(${pal.rgb}, 0.05)`);
 
   ctx.beginPath();
   ctx.arc(w / 2, h / 2, nr, 0, Math.PI * 2);
   ctx.fillStyle = nucleus;
-  ctx.shadowColor = "#4ce0ff";
-  ctx.shadowBlur = 9 + energy * 14;
+  ctx.shadowColor = pal.glow;
+  ctx.shadowBlur = 10 + energy * 14;
   ctx.fill();
   ctx.shadowBlur = 0;
 }
 
 function animateCores(ms) {
-  const t = ms * .001;
+  const reduced = isMotionReduced();
+  const t = reduced ? 1.2 : ms * 0.001;
 
-  coreEnergy += (targetEnergy - coreEnergy) * .045;
-  targetEnergy *= .985;
-  speechActivity *= .94;
+  coreEnergy += (targetEnergy - coreEnergy) * 0.045;
+  targetEnergy *= 0.985;
+  speechActivity *= 0.94;
 
-  if (t - lastSideChange > 4.5) {
-    targetSides = 7 + Math.floor(Math.random() * 8);
+  if (!reduced && t - lastSideChange > 5.0) {
+    targetSides = 7 + Math.floor(Math.random() * 7);
     lastSideChange = t;
   }
 
-  currentSides += (targetSides - currentSides) * .025;
-
+  currentSides += (targetSides - currentSides) * 0.025;
   const energy = Math.min(1, coreEnergy + speechActivity);
 
   document.querySelectorAll(".nexus-core-canvas")
@@ -243,7 +257,5 @@ requestAnimationFrame(animateCores);
 
 function coreStimulus(amount) {
   targetEnergy = Math.min(1, targetEnergy + amount);
-  speechActivity = Math.min(1, speechActivity + amount * .55);
+  speechActivity = Math.min(1, speechActivity + amount * 0.55);
 }
-
-

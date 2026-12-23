@@ -1,14 +1,44 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="obsidian" data-accent="titanium" data-font-size="md" data-density="comfortable">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="NEXUS AI — A refined personal intelligence workspace designed for iPad, desktop, and mobile.">
+<meta name="theme-color" content="#0b0c0e" id="metaThemeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEXUS AI">
+<link rel="icon" type="image/png" href="./assets/images/nexus-logo.png">
+<link rel="apple-touch-icon" href="./assets/images/nexus-logo.png">
+<title>NEXUS AI | Personal Intelligence</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+
+<script>
+  // Apply saved appearance preferences before first paint to prevent flash.
+  (function () {
+    try {
+      var saved = JSON.parse(localStorage.getItem("nexusAppearance") || "{}");
+      var root = document.documentElement;
+      if (saved.theme) root.setAttribute("data-theme", saved.theme);
+      if (saved.accent) root.setAttribute("data-accent", saved.accent);
+      if (saved.fontSize) root.setAttribute("data-font-size", saved.fontSize);
+      if (saved.density) root.setAttribute("data-density", saved.density);
+      if (saved.reduceMotion === true) root.setAttribute("data-reduce-motion", "true");
+      if (saved.reduceMotion === false) root.setAttribute("data-reduce-motion", "false");
+      if (saved.theme === "light") {
+        var meta = document.getElementById("metaThemeColor");
+        if (meta) meta.setAttribute("content", "#eceef1");
+      }
+    } catch (e) {}
+  })();
+</script>
+
 <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
-<meta name="theme-color" content="#070b11">
-<title>NEXUS AI | Personal Intelligence</title>
 
 <link rel="stylesheet" href="./frontend/styles/base.css">
 <link rel="stylesheet" href="./frontend/styles/layout.css">
@@ -20,67 +50,120 @@
 
 <body>
 
-<div class="app">
+<div class="app" id="appShell">
 
-  
-<aside class="sidebar">
+  <!-- LEFT NAVIGATION RAIL -->
+  <aside class="sidebar" aria-label="Primary sidebar">
 
-  <div class="brand">
-    <div class="brand-icon">
-      <img src="./assets/images/nexus-logo.png" alt="NEXUS">
+    <div class="brand">
+      <div class="brand-icon" title="NEXUS AI">
+        <img src="./assets/images/nexus-logo.png" alt="NEXUS">
+      </div>
+      <div class="brand-name">NEXUS</div>
     </div>
-    <div class="brand-name">NEXUS</div>
-  </div>
 
-  <nav class="main-navigation" aria-label="Main navigation">
+    <nav class="main-navigation" aria-label="Main navigation">
 
-    <button class="nav-button active" id="newChat"
-            aria-label="New conversation" title="New conversation">
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M12 5v14M5 12h14" stroke="currentColor"
-              stroke-width="1.7" stroke-linecap="round"/>
-      </svg>
-    </button>
+      <button class="nav-button active" id="newChat"
+              aria-label="New conversation" title="New conversation (Cmd/Ctrl+K)">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" stroke="currentColor"
+                stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
 
-    <button class="nav-button" id="filesButton"
-            aria-label="NEXUS Files" title="NEXUS Files">
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z"
-              stroke="currentColor" stroke-width="1.6"/>
-        <path d="m4 12 8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"
-              stroke="currentColor" stroke-width="1.6"
-              stroke-linejoin="round"/>
-      </svg>
-    </button>
+      <button class="nav-button" id="filesButton"
+              aria-label="NEXUS Files" title="NEXUS Files">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3.75 7.75 12 3.5l8.25 4.25L12 12 3.75 7.75Z"
+                stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="m3.75 12.25 8.25 4.25 8.25-4.25M3.75 16.5 12 20.75l8.25-4.25"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
 
-  </nav>
+      <button class="nav-button" id="sidebarHistoryToggle"
+              aria-label="Toggle conversations panel" title="Toggle conversations">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 6.5h16M4 12h10M4 17.5h13"
+                stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
 
-  <div class="sidebar-bottom">
-    <button class="profile-button" id="profileButton"
-            aria-label="Open profile and settings"
-            title="Profile and settings">
-      <div class="avatar" id="sidebarAvatar">S</div>
-    </button>
-  </div>
+    </nav>
 
-</aside>
+    <div class="sidebar-bottom">
+      <button class="profile-button" id="profileButton"
+              aria-label="Open profile and settings"
+              title="Settings & profile">
+        <div class="avatar" id="sidebarAvatar">S</div>
+      </button>
+    </div>
+
+  </aside>
 
   <div class="sidebar-resizer" id="sidebarResizer"
        role="separator" aria-orientation="vertical"
        aria-label="Resize sidebar"></div>
 
+  <!-- MAIN CHAT WORKSPACE -->
   <main class="main">
-    
+
     <header class="topbar">
-      <div class="top-title">NEXUS / INTERFACE</div>
+      <div class="topbar-left">
+        <button class="topbar-icon-btn mobile-only" id="mobileHistoryButton"
+                type="button" aria-label="Open conversations" title="Conversations">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h16M4 12h11M4 17h14"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <div class="top-brand-group">
+          <div class="top-title">NEXUS</div>
+          <span class="top-divider" aria-hidden="true">/</span>
+          <div class="top-subtitle">PERSONAL INTELLIGENCE</div>
+        </div>
+      </div>
 
       <div class="top-actions">
-        <div class="status">
-          <span class="status-dot"></span>
-          SYSTEM ONLINE
+        <div class="status" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-label">ONLINE</span>
         </div>
 
-        <button class="mobile-profile" id="mobileProfileButton">
+        <button class="topbar-icon-btn mobile-only" id="mobileFilesButton"
+                type="button" aria-label="Open NEXUS Files" title="Files">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3.75 7.75 12 3.5l8.25 4.25L12 12 3.75 7.75Z"
+                  stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="m3.75 12.25 8.25 4.25 8.25-4.25M3.75 16.5 12 20.75l8.25-4.25"
+                  stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <button class="topbar-icon-btn mobile-only" id="mobileNewChatButton"
+                type="button" aria-label="New conversation" title="New chat">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <button class="topbar-icon-btn desktop-only" id="historyCollapseButton"
+                type="button" aria-label="Toggle conversations panel"
+                title="Toggle conversations">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3.5" y="4.5" width="17" height="15" rx="3"
+                  stroke="currentColor" stroke-width="1.6"/>
+            <path d="M15 4.5v15" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+        </button>
+
+        <button class="mobile-profile" id="mobileProfileButton"
+                aria-label="Open settings and profile" title="Settings">
           S
         </button>
       </div>
@@ -90,174 +173,224 @@
 
       <div class="welcome" id="welcome">
 
-        <div class="core-stage">
-          <canvas class="nexus-core-canvas"></canvas>
+        <div class="welcome-inner">
+          <div class="core-stage">
+            <canvas class="nexus-core-canvas"></canvas>
+          </div>
+
+          <h1 id="welcomeHeading">Good evening, <span>Sir.</span></h1>
+          <p class="welcome-subtitle">All systems operational. How may I assist you?</p>
+
+          <div class="prompt-suggestions" aria-label="Suggested prompts">
+            <button type="button" class="suggestion-chip" data-prompt="Summarize my most recent project notes and list next actions.">
+              <span class="suggestion-title">Summarize & plan</span>
+              <span class="suggestion-desc">Distill notes into clear next steps</span>
+            </button>
+            <button type="button" class="suggestion-chip" data-prompt="Help me draft a crisp, executive-ready email.">
+              <span class="suggestion-title">Draft a message</span>
+              <span class="suggestion-desc">Compose clear, polished writing</span>
+            </button>
+            <button type="button" class="suggestion-chip" data-prompt="Create a clean architecture diagram using Mermaid for a web app.">
+              <span class="suggestion-title">Sketch an architecture</span>
+              <span class="suggestion-desc">Render visual Mermaid diagrams</span>
+            </button>
+            <button type="button" class="suggestion-chip" data-prompt="Explain a complex topic simply with structured examples.">
+              <span class="suggestion-title">Deep explanation</span>
+              <span class="suggestion-desc">Break down ideas step by step</span>
+            </button>
+          </div>
+
+          <div class="quick-info">
+            <div class="info-chip">NEXUS CORE</div>
+            <div class="info-chip">GROQ ENGINE</div>
+            <div class="info-chip">ENCRYPTED SESSION</div>
+          </div>
         </div>
 
-        <h1>Good evening, <span>Sir.</span></h1>
-        <p>All systems operational. How may I assist you?</p>
-
-        <div class="quick-info">
-          <div class="info-chip">◆ NEXUS CORE</div>
-          <div class="info-chip">◆ GROQ ENGINE</div>
-          <div class="info-chip">◆ SECURE CONNECTION</div>
-        </div>
-
       </div>
 
-      <div class="chat" id="chat"></div>
-<!-- FILES WORKSPACE -->
+      <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Conversation messages"></div>
 
-<div class="files-window-overlay" id="filesWindowOverlay" hidden>
-  <section class="files-window" id="filesWindow"
-           role="dialog" aria-modal="true"
-           aria-labelledby="filesWindowTitle">
+      <!-- FILES WORKSPACE (FLOATING WINDOW) -->
+      <div class="files-window-overlay" id="filesWindowOverlay" hidden>
+        <section class="files-window" id="filesWindow"
+                 role="dialog" aria-modal="true"
+                 aria-labelledby="filesWindowTitle">
 
-    <header class="files-window-titlebar" id="filesWindowTitlebar">
-      <div class="files-window-heading">
-        <span class="files-window-indicator"></span>
-        <span id="filesWindowTitle">NEXUS FILES</span>
+          <header class="files-window-titlebar" id="filesWindowTitlebar">
+            <div class="files-window-heading">
+              <span class="files-window-indicator" aria-hidden="true"></span>
+              <span id="filesWindowTitle">NEXUS FILES</span>
+            </div>
+
+            <div class="files-window-controls">
+              <button type="button" id="filesMinimize"
+                      aria-label="Minimise window" title="Minimise">−</button>
+              <button type="button" id="filesMaximize"
+                      aria-label="Maximise window" title="Maximise">□</button>
+              <button type="button" id="filesClose"
+                      aria-label="Close Files" title="Close">×</button>
+            </div>
+          </header>
+
+          <!-- RESIZE HANDLES -->
+          <div class="files-resize-handle resize-n" data-resize="n"></div>
+          <div class="files-resize-handle resize-s" data-resize="s"></div>
+          <div class="files-resize-handle resize-e" data-resize="e"></div>
+          <div class="files-resize-handle resize-w" data-resize="w"></div>
+          <div class="files-resize-handle resize-ne" data-resize="ne"></div>
+          <div class="files-resize-handle resize-nw" data-resize="nw"></div>
+          <div class="files-resize-handle resize-se" data-resize="se"></div>
+          <div class="files-resize-handle resize-sw" data-resize="sw"></div>
+
+          <div class="files-window-body">
+            <div class="files-workspace" id="filesWorkspace" hidden>
+
+              <div class="files-header">
+                <div>
+                  <h2>My Files</h2>
+                  <p>Browse, preview, and manage your connected cloud storage.</p>
+                </div>
+
+                <div class="files-header-actions">
+                  <div class="files-view-toggle" role="group" aria-label="View layout">
+                    <button type="button" id="filesViewGrid" class="is-active" aria-label="Grid view" aria-pressed="true" title="Grid view">
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.7"/>
+                        <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.7"/>
+                        <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.7"/>
+                        <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.7"/>
+                      </svg>
+                    </button>
+                    <button type="button" id="filesViewList" aria-label="List view" aria-pressed="false" title="List view">
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                      </svg>
+                    </button>
+                  </div>
+
+                  <button type="button" id="refreshDriveFiles" title="Refresh files">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.7M20 4.5v4.2h-4.2"
+                            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Refresh</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="files-toolbar">
+                <select id="driveAccountSelect" aria-label="Google account">
+                  <option value="">Select Google account</option>
+                </select>
+
+                <div class="files-search-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/>
+                    <path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  </svg>
+                  <input
+                    type="search"
+                    id="driveFileSearch"
+                    placeholder="Search files and folders..."
+                    aria-label="Search files"
+                  >
+                </div>
+
+                <select id="driveFileSort" aria-label="Sort files">
+                  <option value="modified-desc">Newest modified</option>
+                  <option value="modified-asc">Oldest modified</option>
+                  <option value="name-asc">Name (A–Z)</option>
+                  <option value="name-desc">Name (Z–A)</option>
+                  <option value="size-desc">Largest first</option>
+                  <option value="size-asc">Smallest first</option>
+                  <option value="type-asc">File type</option>
+                </select>
+              </div>
+
+              <div class="drive-navigation">
+                <button
+                  id="driveBackButton"
+                  type="button"
+                  aria-label="Go back"
+                  disabled
+                >
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <nav id="driveBreadcrumbs" aria-label="Folder navigation">
+                  <button type="button" data-folder-index="0">My Files</button>
+                </nav>
+              </div>
+
+              <div class="drive-selection-bar" id="driveSelectionBar" hidden>
+                <span id="driveSelectionCount">0 selected</span>
+                <div class="drive-selection-actions">
+                  <button id="deleteSelectedDriveFiles" type="button" class="danger">
+                    Delete selected
+                  </button>
+                  <button id="clearDriveSelection" type="button">
+                    Clear
+                  </button>
+                </div>
+              </div>
+
+              <div id="driveFileList" aria-live="polite">
+                <p class="files-empty-state">Select a Google account to browse its files.</p>
+              </div>
+
+              <div id="drivePreviewOverlay" class="drive-preview-overlay" hidden>
+                <div class="drive-preview-window" role="dialog" aria-modal="true" aria-labelledby="drivePreviewTitle">
+                  <div class="drive-preview-header">
+                    <div class="drive-preview-meta">
+                      <h3 id="drivePreviewTitle">File Preview</h3>
+                      <small id="drivePreviewType"></small>
+                    </div>
+
+                    <div class="drive-preview-actions">
+                      <a id="drivePreviewExternal" href="#" target="_blank" rel="noopener" hidden>
+                        Open in Drive
+                      </a>
+                      <button id="closeDrivePreview" type="button" aria-label="Close preview">✕</button>
+                    </div>
+                  </div>
+
+                  <div id="drivePreviewContent" class="drive-preview-content">
+                    Loading preview...
+                  </div>
+                </div>
+              </div>
+
+              <!-- FILE DETAILS MODAL -->
+              <div id="driveDetailsOverlay" class="drive-details" hidden>
+                <div class="drive-details-window" role="dialog"
+                     aria-modal="true" aria-labelledby="driveDetailsTitle">
+
+                  <h3 id="driveDetailsTitle">File Details</h3>
+
+                  <div id="driveDetailsContent" class="drive-details-grid">
+                    Loading file details...
+                  </div>
+
+                  <button id="closeDriveDetails" type="button"
+                          class="drive-details-close">
+                    Close
+                  </button>
+
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
 
-      <div class="files-window-controls">
-        <button type="button" id="filesMinimize"
-                aria-label="Minimise window" title="Minimise">−</button>
-        <button type="button" id="filesMaximize"
-                aria-label="Maximise window" title="Maximise">□</button>
-        <button type="button" id="filesClose"
-                aria-label="Close Files" title="Close">×</button>
-      </div>
-    </header>
-
-    <!-- RESIZE HANDLES -->
-    <div class="files-resize-handle resize-n" data-resize="n"></div>
-    <div class="files-resize-handle resize-s" data-resize="s"></div>
-    <div class="files-resize-handle resize-e" data-resize="e"></div>
-    <div class="files-resize-handle resize-w" data-resize="w"></div>
-    <div class="files-resize-handle resize-ne" data-resize="ne"></div>
-    <div class="files-resize-handle resize-nw" data-resize="nw"></div>
-    <div class="files-resize-handle resize-se" data-resize="se"></div>
-    <div class="files-resize-handle resize-sw" data-resize="sw"></div>
-
-    <div class="files-window-body">
-      <div class="files-workspace" id="filesWorkspace" hidden>
-
-  <div class="files-header">
-    <div>
-      <h2>My Files</h2>
-      <p>Manage your NEXUS cloud storage.</p>
-    </div>
-
-    <button id="refreshDriveFiles">↻ Refresh</button>
-  </div>
-  
-<div class="files-toolbar">
-  <select id="driveAccountSelect">
-    <option value="">Select Google account</option>
-  </select>
-
-  <input
-    type="search"
-    id="driveFileSearch"
-    placeholder="Search files..."
-  >
-
-  <select id="driveFileSort" aria-label="Sort files">
-    <option value="modified-desc">Last modified (newest)</option>
-    <option value="modified-asc">Last modified (oldest)</option>
-    <option value="name-asc">Name (A–Z)</option>
-    <option value="name-desc">Name (Z–A)</option>
-    <option value="size-desc">Largest first</option>
-    <option value="size-asc">Smallest first</option>
-    <option value="type-asc">File type</option>
-  </select>
-</div>
-  
-<div class="drive-navigation">
-  <button
-    id="driveBackButton"
-    type="button"
-    aria-label="Go back"
-    disabled
-  >
-    ←
-  </button>
-  <nav id="driveBreadcrumbs" aria-label="Folder navigation">
-    <button type="button" data-folder-index="0">
-      My Files
-    </button>
-  </nav>
-</div>
-  
-<div class="drive-selection-bar" id="driveSelectionBar" hidden>
-  <span id="driveSelectionCount">0 selected</span>
-  <div class="drive-selection-actions">
-    
-    <button id="deleteSelectedDriveFiles" type="button" class="danger">
-      Delete selected
-    </button>
-    <button id="clearDriveSelection" type="button">
-      Clear selection
-    </button>
-  </div>
-</div>
-
-  <div id="driveFileList" aria-live="polite">
-    <p>Select a Google account to browse its files.</p>
-  </div>
-  
-  <div id="drivePreviewOverlay" class="drive-preview-overlay" hidden>
-    <div class="drive-preview-window" role="dialog" aria-modal="true" aria-labelledby="drivePreviewTitle">
-      <div class="drive-preview-header">
-        <div>
-          <h3 id="drivePreviewTitle">File Preview</h3>
-          <small id="drivePreviewType"></small>
-        </div>
-
-        <div class="drive-preview-actions">
-          <a id="drivePreviewExternal" href="#" target="_blank" rel="noopener" hidden>
-            Open in Drive
-          </a>
-          <button id="closeDrivePreview" type="button">✕</button>
-        </div>
-      </div>
-
-      <div id="drivePreviewContent" class="drive-preview-content">
-        Loading preview...
-      </div>
-    </div>
-  </div>
-
-    <!-- FILE DETAILS MODAL -->
-  <div id="driveDetailsOverlay" class="drive-details" hidden>
-    <div class="drive-details-window" role="dialog"
-         aria-modal="true" aria-labelledby="driveDetailsTitle">
-
-      <h3 id="driveDetailsTitle">File Details</h3>
-
-      <div id="driveDetailsContent" class="drive-details-grid">
-        Loading file details...
-      </div>
-
-      <button id="closeDriveDetails" type="button"
-              class="drive-details-close">
-        Close
+      <button type="button" id="filesRestoreButton" hidden
+              aria-label="Restore NEXUS Files">
+        <span class="files-window-indicator" aria-hidden="true"></span>
+        NEXUS FILES
+        <span class="restore-symbol" aria-hidden="true">↗</span>
       </button>
-
-    </div>
- 
-  </div>
-      </div>
-    </div>
-  </section>
-</div>
-      
-<button type="button" id="filesRestoreButton" hidden
-        aria-label="Restore NEXUS Files">
-  <span class="files-window-indicator"></span>
-  NEXUS FILES
-  <span class="restore-symbol">↗</span>
-</button>
 
     </section>
 
@@ -272,20 +405,39 @@
           <div class="attach-wrap">
 
             <button class="attach-button" id="attachButton"
-              aria-label="Add attachment">+</button>
+                    type="button" aria-label="Add attachment" title="Attach file or photo">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
 
-            <div class="attach-menu" id="attachMenu">
+            <div class="attach-menu" id="attachMenu" role="menu">
 
-              <button id="chooseFiles">
-                📎 &nbsp; Upload files
+              <button id="chooseFiles" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5L14 3.5Z"
+                        stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                  <path d="M14 3.5v5h5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                </svg>
+                <span>Upload files</span>
               </button>
 
-              <button id="choosePhotos">
-                🖼️ &nbsp; Upload photos
+              <button id="choosePhotos" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.7"/>
+                  <circle cx="9" cy="9.5" r="1.5" fill="currentColor"/>
+                  <path d="m4.5 16.5 4.8-4.5 3.7 3.4 3.2-2.9 3.3 3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Upload photos</span>
               </button>
 
-              <button id="takePhoto">
-                📷 &nbsp; Take a photo
+              <button id="takePhoto" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 8.5a2 2 0 0 1 2-2h2l1.4-2h5.2L16 6.5h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9Z"
+                        stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                  <circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.7"/>
+                </svg>
+                <span>Take a photo</span>
               </button>
 
             </div>
@@ -295,50 +447,71 @@
           <textarea
             id="message"
             rows="1"
-            placeholder="How can I assist you, Sir?"
+            placeholder="Message NEXUS..."
             aria-label="Message NEXUS AI"
           ></textarea>
 
-          <button class="send" id="send" aria-label="Send message">
-            ↑
+          <button class="send" id="send" type="button" aria-label="Send message" title="Send message">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </button>
 
         </div>
 
         <div class="disclaimer">
-          NEXUS AI · PERSONAL ASSISTANT · FOUNDER ACCESS
+          <span>NEXUS AI · Personal Assistant</span>
+          <span class="disclaimer-dot" aria-hidden="true">·</span>
+          <span>Enter to send, Shift+Enter for new line</span>
         </div>
 
       </div>
 
     </footer>
-  
+
   </main>
 
+  <!-- MOBILE DRAWER BACKDROP -->
+  <div class="history-backdrop" id="historyBackdrop" hidden></div>
+
   <!-- RIGHT CONVERSATION HISTORY PANEL -->
-  <aside class="history-panel">
+  <aside class="history-panel" id="historyPanel" aria-label="Conversation history">
 
     <div class="history-panel-header">
       <span>CONVERSATIONS</span>
 
-      <button id="searchHistoryButton"
-              aria-label="Search conversations"
-              title="Search conversations">
-        <svg viewBox="0 0 24 24" fill="none">
-          <circle cx="10.8" cy="10.8" r="6.8"
-                  stroke="currentColor" stroke-width="1.7"/>
-          <path d="m16 16 4.5 4.5"
-                stroke="currentColor" stroke-width="1.7"
-                stroke-linecap="round"/>
-        </svg>
-      </button>
+      <div class="history-header-actions">
+        <button id="searchHistoryButton"
+                type="button"
+                aria-label="Search conversations"
+                title="Search conversations">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"
+                    stroke="currentColor" stroke-width="1.7"/>
+            <path d="m16 16 4.5 4.5"
+                  stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <button id="closeHistoryDrawer"
+                class="mobile-only"
+                type="button"
+                aria-label="Close conversations"
+                title="Close">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
     </div>
 
     <div id="historySearchPanel" hidden>
       <input
         type="search"
         id="historySearchInput"
-        placeholder="Search history..."
+        placeholder="Search conversations..."
         autocomplete="off"
         aria-label="Search conversation history"
       >
@@ -368,68 +541,115 @@
 
 </div>
 
-<!-- PROFILE MODAL -->
-  
+<!-- PROFILE & SETTINGS MODAL -->
 <div class="profile-modal-backdrop" id="profileModal">
-  <div class="profile-modal">
+  <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="settingsHeaderTitle">
 
     <div class="settings-header">
       <div class="settings-header-title">
-        <h2 class="modal-heading" id="settingsHeaderTitle">SETTINGS</h2>
         <span id="settingsBreadcrumb"></span>
+        <h2 class="modal-heading" id="settingsHeaderTitle">SETTINGS</h2>
       </div>
-      <button class="modal-close" id="closeProfile" aria-label="Close settings">✕</button>
+      <button class="modal-close" id="closeProfile" type="button" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
     </div>
 
     <!-- SETTINGS HOME -->
     <section class="settings-page" id="settingsHome">
 
-      <button class="settings-nav-item" data-settings-page="account">
-        <span class="settings-nav-icon">◉</span>
-        <span><strong>Account</strong><small>Profile and account information</small></span>
-        <span class="settings-chevron">›</span>
+      <button class="settings-nav-item" type="button" data-settings-page="account">
+        <span class="settings-nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8.5" r="3.5" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M5 19c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span><strong>Account</strong><small>Profile photo and founder identity</small></span>
+        <span class="settings-chevron" aria-hidden="true">›</span>
       </button>
 
-      <button class="settings-nav-item" data-settings-page="drive">
-        <span class="settings-nav-icon">▣</span>
-        <span><strong>Google Drive</strong><small>Connected accounts and storage</small></span>
-        <span class="settings-chevron">›</span>
+      <button class="settings-nav-item" type="button" data-settings-page="drive">
+        <span class="settings-nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7.5 12 3.5l8 4-8 4-8-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="m4 12.25 8 4 8-4M4 16.5l8 4 8-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span><strong>Google Drive</strong><small>Connected accounts and cloud storage</small></span>
+        <span class="settings-chevron" aria-hidden="true">›</span>
       </button>
 
-      <button class="settings-nav-item" data-settings-page="memory">
-        <span class="settings-nav-icon">▤</span>
-        <span><strong>Memory</strong><small>Manage NEXUS saved memories</small></span>
-        <span class="settings-chevron">›</span>
+      <button class="settings-nav-item" type="button" data-settings-page="memory">
+        <span class="settings-nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5Z" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M8.5 9h7M8.5 12.5h7M8.5 16h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span><strong>Memory</strong><small>Manage what NEXUS remembers</small></span>
+        <span class="settings-chevron" aria-hidden="true">›</span>
       </button>
 
-      <button class="settings-nav-item" data-settings-page="appearance">
-        <span class="settings-nav-icon">✧</span>
-        <span><strong>Appearance</strong><small>Theme and interface preferences</small></span>
-        <span class="settings-chevron">›</span>
+      <button class="settings-nav-item" type="button" data-settings-page="appearance">
+        <span class="settings-nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"
+                  stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span><strong>Appearance</strong><small>Theme, accent, text size, and motion</small></span>
+        <span class="settings-chevron" aria-hidden="true">›</span>
       </button>
 
-      <button class="settings-nav-item" data-settings-page="personalisation">
-        <span class="settings-nav-icon">☷</span>
-        <span><strong>Personalisation</strong><small>NEXUS personality and responses</small></span>
-        <span class="settings-chevron">›</span>
+      <button class="settings-nav-item" type="button" data-settings-page="personalisation">
+        <span class="settings-nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <circle cx="16" cy="7" r="2" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="10" cy="12" r="2" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="18" cy="17" r="2" stroke="currentColor" stroke-width="1.7"/>
+          </svg>
+        </span>
+        <span><strong>Personalisation</strong><small>Tone and response preferences</small></span>
+        <span class="settings-chevron" aria-hidden="true">›</span>
       </button>
 
-      <button class="settings-nav-item" data-settings-page="voice">
-        <span class="settings-nav-icon">≋</span>
+      <button class="settings-nav-item" type="button" data-settings-page="voice">
+        <span class="settings-nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="9" y="4" width="6" height="10" rx="3" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M6 11a6 6 0 0 0 12 0M12 17v3.5M9 20.5h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
         <span><strong>Voice</strong><small>Voice interaction and speech</small></span>
-        <span class="settings-chevron">›</span>
+        <span class="settings-chevron" aria-hidden="true">›</span>
       </button>
 
-      <button class="settings-nav-item" data-settings-page="security">
-        <span class="settings-nav-icon">◇</span>
-        <span><strong>Privacy & Security</strong><small>Authentication and data controls</small></span>
-        <span class="settings-chevron">›</span>
+      <button class="settings-nav-item" type="button" data-settings-page="security">
+        <span class="settings-nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3.5 5 6.5v5.3c0 4.2 3 7.8 7 8.7 4-.9 7-4.5 7-8.7V6.5l-7-3Z"
+                  stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="m9.2 12.2 2 2 3.8-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span><strong>Privacy & Security</strong><small>Passkey auth and session controls</small></span>
+        <span class="settings-chevron" aria-hidden="true">›</span>
       </button>
 
-      <button class="settings-nav-item" data-settings-page="about">
-        <span class="settings-nav-icon">ⓘ</span>
-        <span><strong>About NEXUS</strong><small>Version and system information</small></span>
-        <span class="settings-chevron">›</span>
+      <button class="settings-nav-item" type="button" data-settings-page="about">
+        <span class="settings-nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span><strong>About NEXUS</strong><small>Architecture and system details</small></span>
+        <span class="settings-chevron" aria-hidden="true">›</span>
       </button>
 
     </section>
@@ -438,17 +658,22 @@
     <section class="settings-page" id="settingsPage-account" hidden>
       <div class="settings-page-heading">
         <h3>Account</h3>
-        <p>Manage your profile and account information.</p>
+        <p>Manage your profile photo and account information.</p>
       </div>
 
       <div class="settings-section">
         <div class="google-drive-heading">PROFILE</div>
-        <div class="profile-preview" id="profilePreview">S</div>
-        <div class="profile-caption">Founder profile · SQCK</div>
+        <div class="profile-identity">
+          <div class="profile-preview" id="profilePreview">S</div>
+          <div class="profile-identity-meta">
+            <strong>Founder</strong>
+            <div class="profile-caption">Founder profile · SQCK</div>
+          </div>
+        </div>
 
-        <div class="modal-actions">
-          <button class="primary" id="changePhoto">Choose profile photo</button>
-          <button class="remove" id="removePhoto">Remove current photo</button>
+        <div class="modal-actions modal-actions-inline">
+          <button class="primary" type="button" id="changePhoto">Choose profile photo</button>
+          <button class="remove" type="button" id="removePhoto">Remove photo</button>
         </div>
       </div>
     </section>
@@ -468,7 +693,7 @@
         </div>
 
         <div class="modal-actions">
-          <button class="primary" id="connectGoogleDrive">+ Add Google Account</button>
+          <button class="primary" type="button" id="connectGoogleDrive">+ Add Google Account</button>
         </div>
       </div>
     </section>
@@ -477,7 +702,7 @@
     <section class="settings-page" id="settingsPage-memory" hidden>
       <div class="settings-page-heading">
         <h3>Long-term Memory</h3>
-        <p>Manage what NEXUS remembers about you.</p>
+        <p>Manage what NEXUS remembers across your conversations.</p>
       </div>
 
       <div class="settings-section">
@@ -488,26 +713,108 @@
         <div id="memoryList"></div>
 
         <div class="modal-actions">
-          <button class="primary" id="addMemory">+ Add a Memory</button>
+          <button class="primary" type="button" id="addMemory">+ Add a Memory</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- APPEARANCE PAGE -->
+    <section class="settings-page" id="settingsPage-appearance" hidden>
+      <div class="settings-page-heading">
+        <h3>Appearance</h3>
+        <p>Customize the surface tone, accent metal, typography, and motion.</p>
+      </div>
+
+      <div class="settings-section">
+        <div class="google-drive-heading">SURFACE THEME</div>
+        <div class="option-grid option-grid-3" role="radiogroup" aria-label="Surface theme">
+          <button type="button" class="option-card" data-setting-theme="obsidian">
+            <span class="theme-swatch swatch-obsidian" aria-hidden="true"></span>
+            <strong>Obsidian</strong>
+            <small>Deep dark</small>
+          </button>
+          <button type="button" class="option-card" data-setting-theme="graphite">
+            <span class="theme-swatch swatch-graphite" aria-hidden="true"></span>
+            <strong>Graphite</strong>
+            <small>Soft slate</small>
+          </button>
+          <button type="button" class="option-card" data-setting-theme="light">
+            <span class="theme-swatch swatch-light" aria-hidden="true"></span>
+            <strong>Alabaster</strong>
+            <small>Crisp light</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="google-drive-heading">ACCENT FINISH</div>
+        <div class="option-grid option-grid-4" role="radiogroup" aria-label="Accent finish">
+          <button type="button" class="option-card" data-setting-accent="titanium">
+            <span class="accent-dot dot-titanium" aria-hidden="true"></span>
+            <strong>Titanium</strong>
+          </button>
+          <button type="button" class="option-card" data-setting-accent="glacier">
+            <span class="accent-dot dot-glacier" aria-hidden="true"></span>
+            <strong>Glacier</strong>
+          </button>
+          <button type="button" class="option-card" data-setting-accent="champagne">
+            <span class="accent-dot dot-champagne" aria-hidden="true"></span>
+            <strong>Champagne</strong>
+          </button>
+          <button type="button" class="option-card" data-setting-accent="sage">
+            <span class="accent-dot dot-sage" aria-hidden="true"></span>
+            <strong>Sage</strong>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="google-drive-heading">READING & MOTION</div>
+        <div class="setting-row">
+          <div>
+            <strong>Message text size</strong>
+            <small>Adjust conversation readability across devices.</small>
+          </div>
+          <div class="segmented-control" role="group" aria-label="Message text size">
+            <button type="button" data-setting-font="sm">Small</button>
+            <button type="button" data-setting-font="md">Default</button>
+            <button type="button" data-setting-font="lg">Large</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Message density</strong>
+            <small>Choose spacious or compact conversation spacing.</small>
+          </div>
+          <div class="segmented-control" role="group" aria-label="Message density">
+            <button type="button" data-setting-density="comfortable">Comfortable</button>
+            <button type="button" data-setting-density="compact">Compact</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Reduce motion</strong>
+            <small>Minimize UI transitions and ambient animations.</small>
+          </div>
+          <button type="button" class="toggle-switch" id="toggleReduceMotion" role="switch" aria-checked="false" aria-label="Toggle reduced motion">
+            <span class="toggle-thumb"></span>
+          </button>
         </div>
       </div>
     </section>
 
     <!-- FUTURE SETTINGS PAGES -->
-    <section class="settings-page" id="settingsPage-appearance" hidden>
-      <div class="settings-page-heading">
-        <h3>Appearance</h3>
-        <p>Theme and interface preferences.</p>
-      </div>
-      <div class="settings-section">Appearance controls will be added here.</div>
-    </section>
-
     <section class="settings-page" id="settingsPage-personalisation" hidden>
       <div class="settings-page-heading">
         <h3>Personalisation</h3>
         <p>Configure NEXUS personality and response preferences.</p>
       </div>
-      <div class="settings-section">Personalisation controls will be added here.</div>
+      <div class="settings-section settings-placeholder">
+        <strong>Response style controls</strong>
+        <p>Custom tone, verbosity, and system instruction presets are planned for a future release.</p>
+      </div>
     </section>
 
     <section class="settings-page" id="settingsPage-voice" hidden>
@@ -515,23 +822,58 @@
         <h3>Voice</h3>
         <p>Voice interaction and speech preferences.</p>
       </div>
-      <div class="settings-section">Voice controls will be added here.</div>
+      <div class="settings-section settings-placeholder">
+        <strong>Voice pipeline</strong>
+        <p>Push-to-talk dictation and spoken responses are planned for a future release.</p>
+      </div>
     </section>
 
     <section class="settings-page" id="settingsPage-security" hidden>
       <div class="settings-page-heading">
         <h3>Privacy & Security</h3>
-        <p>Authentication, sessions and data controls.</p>
+        <p>Authentication, sessions, and local data controls.</p>
       </div>
-      <div class="settings-section">Security controls will be added here.</div>
+      <div class="settings-section">
+        <div class="google-drive-heading">SESSION & STORAGE</div>
+        <div class="about-grid">
+          <div class="about-item">
+            <small>Authentication</small>
+            <strong>WebAuthn Passkey</strong>
+          </div>
+          <div class="about-item">
+            <small>Local conversations</small>
+            <strong id="securityChatCount">0</strong>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="settings-page" id="settingsPage-about" hidden>
       <div class="settings-page-heading">
         <h3>About NEXUS</h3>
-        <p>Version and system information.</p>
+        <p>Interface version, engine stack, and architecture overview.</p>
       </div>
-      <div class="settings-section">NEXUS system information will be added here.</div>
+      <div class="settings-section">
+        <div class="google-drive-heading">SYSTEM</div>
+        <div class="about-grid">
+          <div class="about-item">
+            <small>Interface</small>
+            <strong>Obsidian & Titanium UI</strong>
+          </div>
+          <div class="about-item">
+            <small>Platform</small>
+            <strong>iPad, Desktop & Mobile</strong>
+          </div>
+          <div class="about-item">
+            <small>Backend</small>
+            <strong>Cloudflare Worker</strong>
+          </div>
+          <div class="about-item">
+            <small>Storage</small>
+            <strong>Google Drive & Local</strong>
+          </div>
+        </div>
+      </div>
     </section>
 
   </div>
