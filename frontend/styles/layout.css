@@ -702,3 +702,28 @@
   background: var(--danger-soft);
   color: var(--danger);
 }
+
+/* NEXUS welcome screen cleanup */
+.prompt-suggestions,
+.quick-info {
+  display: none !important;
+}
+
+/* Compact footer animation */
+.footer-animation {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 42px;
+  margin: 5px auto 0;
+  overflow: hidden;
+}
+
+.footer-animation img {
+  display: block;
+  width: min(150px, 35vw);
+  height: 38px;
+  object-fit: contain;
+  opacity: 0.85;
+}
