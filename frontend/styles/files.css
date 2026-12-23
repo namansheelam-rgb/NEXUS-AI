@@ -1088,3 +1088,17 @@ html[data-theme="light"] .drive-file-menu-button {
   border-radius: 3px;
   box-shadow: var(--shadow-md);
 }
+
+/* Keep the active file menu above neighbouring cards */
+.drive-file-row:has(.drive-file-menu.open) {
+  z-index: 20;
+  transform: none;
+}
+
+.drive-file-menu-wrap {
+  z-index: 50;
+}
+
+.drive-file-menu {
+  z-index: 100;
+}

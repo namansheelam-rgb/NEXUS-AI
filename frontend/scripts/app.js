@@ -313,3 +313,16 @@ if (attachButton && attachMenu) {
   });
   observer.observe(attachMenu, { attributes: true, attributeFilter: ["class"] });
 }
+
+/* ==========================================
+   NEXUS CLOUD HISTORY — STARTUP SYNC
+========================================== */
+
+(async () => {
+  try {
+    await syncConversationHistory();
+    console.info("NEXUS cloud history synchronised.");
+  } catch (error) {
+    console.error("NEXUS startup history sync failed:", error);
+  }
+})();

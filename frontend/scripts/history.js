@@ -265,6 +265,184 @@ function openConversation(id) {
   requestAnimationFrame(scrollChatToBottom);
 }
 
+// ==========================================
+// CLOUD CONVERSATION HISTORY SYNC
+// ==========================================
+
+let historySyncPromise = null;
+let historySyncComplete = false;
+
+function messagesMatch(local, cloud) {
+  return local &&
+    cloud &&
+    local.role === cloud.role &&
+    String(local.text || "") === String(cloud.content || "");
+}
+
+async function syncConversationHistory() {
+  if (historySyncComplete) return;
+  if (historySyncPromise) return historySyncPromise;
+
+  historySyncPromise = (async () => {
+    const listResponse = await workerRequest({ action: "list" });
+    const listData = await listResponse.json();
+    const cloudList = listData.conversations || [];
+    const cloudIds = new Set(cloudList.map(item => item.id));
+    const imports = [];
+
+    // Reconcile existing local conversations against D1.
+    for (const local of conversations) {
+      let cloudMessages = [];
+
+      if (cloudIds.has(local.id)) {
+        const response = await workerRequest({
+          action: "get",
+          conversationId: local.id
+        });
+
+        const data = await response.json();
+        cloudMessages = data.messages || [];
+      }
+
+      let cursor = 0;
+      const missing = [];
+
+      (local.messages || []).forEach((message, index) => {
+        let match = -1;
+
+        for (let i = cursor; i < cloudMessages.length; i++) {
+          if (messagesMatch(message, cloudMessages[i])) {
+            match = i;
+            break;
+          }
+        }
+
+        if (match >= 0) {
+          cursor = match + 1;
+        } else {
+          missing.push({
+            id: `legacy-${index}-${local.id.slice(0, 70)}`,
+            role: message.role,
+            text: message.text || "",
+            timestamp: message.timestamp || Date.now()
+          });
+        }
+      });
+
+      if (!cloudIds.has(local.id) || missing.length) {
+        imports.push({
+          id: local.id,
+          title: local.title || "Imported conversation",
+          createdAt: local.createdAt || local.updatedAt || Date.now(),
+          updatedAt: local.updatedAt || Date.now(),
+          messages: missing
+        });
+      }
+    }
+
+    // Import in batches supported by the Worker.
+    const importItems = [];
+
+    for (const conversation of imports) {
+      if (!conversation.messages.length) {
+        importItems.push(conversation);
+        continue;
+      }
+
+      for (let i = 0; i < conversation.messages.length; i += 500) {
+        importItems.push({
+          ...conversation,
+          messages: conversation.messages.slice(i, i + 500)
+        });
+      }
+    }
+
+    for (let i = 0; i < importItems.length; i += 100) {
+      const response = await workerRequest({
+        action: "import",
+        conversations: importItems.slice(i, i + 100)
+      });
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error("Cloud history import failed.");
+      }
+    }
+
+    // Fetch the complete cloud history.
+    const refreshed = await workerRequest({ action: "list" });
+    const refreshedData = await refreshed.json();
+    const cloudConversations = refreshedData.conversations || [];
+
+    const merged = [...conversations];
+
+    for (const summary of cloudConversations) {
+      const local = conversations.find(c => c.id === summary.id);
+
+      const response = await workerRequest({
+        action: "get",
+        conversationId: summary.id
+      });
+
+      const data = await response.json();
+      const localMessages = [...(local?.messages || [])];
+
+      const messages = (data.messages || []).map(cloudMessage => {
+        const index = localMessages.findIndex(message =>
+          messagesMatch(message, cloudMessage)
+        );
+
+        const match = index >= 0
+          ? localMessages.splice(index, 1)[0]
+          : null;
+
+        return {
+          role: cloudMessage.role,
+          text: cloudMessage.content || "",
+          attachments: match?.attachments || [],
+          timestamp: Date.parse(cloudMessage.created_at) || Date.now()
+        };
+      });
+
+      const updatedAt = Date.parse(summary.updated_at);
+
+      const conversation = {
+        id: summary.id,
+        title: local?.title || summary.title || "Conversation",
+        messages,
+        updatedAt: Number.isFinite(updatedAt)
+          ? Math.max(local?.updatedAt || 0, updatedAt)
+          : (local?.updatedAt || Date.now()),
+        pinned: Boolean(local?.pinned)
+      };
+
+      const existing = merged.findIndex(c => c.id === summary.id);
+
+      if (existing >= 0) merged[existing] = conversation;
+      else merged.push(conversation);
+    }
+
+    conversations = merged.sort((a, b) => b.updatedAt - a.updatedAt);
+
+    saveConversations();
+    renderHistory(
+      document.getElementById("historySearchInput")?.value || ""
+    );
+
+    historySyncComplete = true;
+  })();
+
+  try {
+    await historySyncPromise;
+  } catch (error) {
+    console.error("NEXUS cloud history sync failed:", error);
+    throw error;
+  } finally {
+    historySyncPromise = null;
+  }
+}
+
 function newConversation() {
   if (!filesWindowOverlay.hidden || !filesRestoreButton.hidden) {
     closeFilesWindow();

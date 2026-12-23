@@ -1802,39 +1802,45 @@ async function handleImport(env, body) {
     `).bind(conversation.id, OWNER_ID).first();
 
     if (!exists) continue;
-
-    for (const message of conversation.messages) {
-      if (
-        !message ||
-        !["user", "assistant"].includes(message.role) ||
-        typeof message.text !== "string" ||
-        message.text.length > MAX_MESSAGE_LENGTH
-      ) {
-        continue;
-      }
-
-      const messageId =
-        typeof message.id === "string" && message.id.length <= 100
-          ? message.id
-          : makeId();
-
-      await env.DB.prepare(`
-        INSERT OR IGNORE INTO messages
-          (id, conversation_id, role, content, created_at)
-        VALUES (?, ?, ?, ?, ?)
-      `).bind(
-        messageId,
-        conversation.id,
-        message.role,
-        message.text,
-        toIso(message.timestamp)
-      ).run();
-    }
-
     imported++;
+
+for (let index = 0; index < conversation.messages.length; index++) {
+  const message = conversation.messages[index];
+
+  if (
+    !message ||
+    !["user", "assistant"].includes(message.role) ||
+    typeof message.text !== "string" ||
+    message.text.length > MAX_MESSAGE_LENGTH
+  ) {
+    continue;
   }
 
-  return json({ success: true, imported });
+  // Stable IDs prevent duplicate messages during repeated imports.
+  const messageId =
+    typeof message.id === "string" && message.id.length <= 100
+      ? message.id
+      : `legacy-${index}-${conversation.id.slice(0, 80)}`;
+
+  await env.DB.prepare(`
+    INSERT OR IGNORE INTO messages
+      (id, conversation_id, role, content, created_at)
+    VALUES (?, ?, ?, ?, ?)
+  `).bind(
+    messageId,
+    conversation.id,
+    message.role,
+    message.text,
+    toIso(message.timestamp)
+  ).run();
+}
+
+}
+
+  return json({
+    success: true,
+    imported
+  });
 }
 
 /* =========================================================

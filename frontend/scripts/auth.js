@@ -287,6 +287,17 @@ async function workerRequest(payload) {
     );
   }
 
+  // Start cloud history sync after successful authentication
+  // and avoid recursive sync requests.
+  if (
+    !["list", "get", "import", "delete"].includes(payload.action) &&
+    typeof syncConversationHistory === "function"
+  ) {
+    syncConversationHistory().catch(error => {
+      console.error("History synchronisation failed:", error);
+    });
+  }
+
   return response;
 }
 
