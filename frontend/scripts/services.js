@@ -21,7 +21,7 @@ async function uploadAttachmentToDrive(file, email) {
 
   if (response.status === 401) {
     localStorage.removeItem(SESSION_KEY);
-    token = await loginWithPasskey();
+    token = await getAccessToken();
     response = await upload(token);
   }
 
