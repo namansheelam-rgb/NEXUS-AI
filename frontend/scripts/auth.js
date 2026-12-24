@@ -1,3 +1,5 @@
+let accessTokenPromise = null;
+
 function getLegacyToken() {
   let token = sessionStorage.getItem(TOKEN_KEY);
 
@@ -237,19 +239,34 @@ async function getAccessToken() {
     return existingSession;
   }
 
-  try {
-    return await loginWithPasskey();
-  } catch (error) {
-    if (error.status === 404) {
-      await registerFirstPasskey();
-      return await loginWithPasskey();
-    }
+  // Reuse recovery token if already provided.
+  const recoveryToken = sessionStorage.getItem(TOKEN_KEY);
 
-    // Legacy token remains available as a recovery method.
-    console.warn("Passkey login unavailable:", error.message);
-
-    return getLegacyToken();
+  if (recoveryToken) {
+    return recoveryToken;
   }
+
+  // Prevent simultaneous authentication prompts.
+  if (!accessTokenPromise) {
+    accessTokenPromise = (async () => {
+      try {
+        return await loginWithPasskey();
+      } catch (error) {
+        if (error.status === 404) {
+          await registerFirstPasskey();
+          return await loginWithPasskey();
+        }
+
+        console.warn("Passkey login unavailable:", error.message);
+
+        return getLegacyToken();
+      }
+    })().finally(() => {
+      accessTokenPromise = null;
+    });
+  }
+
+  return accessTokenPromise;
 }
 
 async function workerRequest(payload) {
@@ -267,7 +284,7 @@ async function workerRequest(payload) {
   if (response.status === 401) {
     localStorage.removeItem(SESSION_KEY);
 
-    token = await loginWithPasskey();
+    token = await getAccessToken();
 
     response = await fetch(WORKER_URL, {
       method: "POST",
