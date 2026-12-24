@@ -120,44 +120,37 @@ function addMessage(text, type, save = true, attachments = []) {
   body.className = "message-body";
 
   if (type === "assistant") {
-    const header = document.createElement("div");
-    header.className = "assistant-header";
-
-    const label = document.createElement("div");
-    label.className = "assistant-label";
-    label.textContent = "NEXUS";
-
-    const copyMsgBtn = document.createElement("button");
-    copyMsgBtn.type = "button";
-    copyMsgBtn.className = "message-copy-btn";
-    copyMsgBtn.textContent = "Copy";
-    copyMsgBtn.setAttribute("aria-label", "Copy response");
-    copyMsgBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(body.innerText || "");
-        copyMsgBtn.textContent = "Copied";
-        copyMsgBtn.classList.add("copied");
-        setTimeout(() => {
-          copyMsgBtn.textContent = "Copy";
-          copyMsgBtn.classList.remove("copied");
-        }, 1600);
-      } catch (err) {
-        copyMsgBtn.textContent = "Error";
-        setTimeout(() => { copyMsgBtn.textContent = "Copy"; }, 1600);
-      }
-    });
-
-    header.append(label, copyMsgBtn);
-    bubble.appendChild(header);
-  }
-
-  if (type === "assistant") {
     renderMarkdown(body, text, true);
   } else {
     body.textContent = text;
   }
 
   bubble.appendChild(body);
+
+  if (type === "assistant") {
+    const copyMsgBtn = document.createElement("button");
+    copyMsgBtn.type = "button";
+    copyMsgBtn.className = "message-copy-btn";
+    copyMsgBtn.textContent = "⧉";
+    copyMsgBtn.title = "Copy response";
+    copyMsgBtn.setAttribute("aria-label", "Copy response");
+    copyMsgBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(body.innerText || "");
+        copyMsgBtn.textContent = "✓";
+        copyMsgBtn.classList.add("copied");
+        setTimeout(() => {
+          copyMsgBtn.textContent = "⧉";
+          copyMsgBtn.classList.remove("copied");
+        }, 1600);
+      } catch (err) {
+        copyMsgBtn.textContent = "!";
+        setTimeout(() => { copyMsgBtn.textContent = "⧉"; }, 1600);
+      }
+    });
+
+    bubble.appendChild(copyMsgBtn);
+  }
   
   if (type === "user" && Array.isArray(attachments) && attachments.length) {
     const attachmentContainer = document.createElement("div");
