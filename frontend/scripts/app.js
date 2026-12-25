@@ -1,3 +1,4 @@
+
 /* ==========================================
    EVENT LISTENERS & INITIALIZATION
    ========================================== */
@@ -19,6 +20,43 @@ function resizeComposer() {
 
 messageInput.addEventListener("input", resizeComposer);
 window.addEventListener("resize", resizeComposer);
+
+document.getElementById("newChat")
+  .addEventListener("click", newConversation);
+
+const mobileNewChatBtn = document.getElementById("mobileNewChatButton");
+if (mobileNewChatBtn) {
+  mobileNewChatBtn.addEventListener("click", newConversation);
+}
+
+async function openFilesWorkspace() {
+  closeHistoryDrawer();
+  showFilesView();
+
+  const previousAccount =
+    document.getElementById("driveAccountSelect").value;
+
+  await loadDriveAccountOptions();
+
+  const currentAccount =
+    document.getElementById("driveAccountSelect").value;
+
+  if (currentAccount !== previousAccount) {
+    driveFolderStack = [
+      { id: null, name: "My Files" }
+    ];
+  }
+
+  renderDriveBreadcrumbs();
+  await loadDriveFiles();
+}
+
+filesButton.addEventListener("click", openFilesWorkspace);
+
+const mobileFilesBtn = document.getElementById("mobileFilesButton");
+if (mobileFilesBtn) {
+  mobileFilesBtn.addEventListener("click", openFilesWorkspace);
+}
 
 /* ==========================================
    DYNAMIC WELCOME GREETING & SUGGESTIONS
